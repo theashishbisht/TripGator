@@ -15,6 +15,10 @@
 
 Clock faces were not added: no known command changes the Pod's clock design.
 
+### Logo
+- New map-pin logo with "Live Long, Travel Long", as SVG in `branding/`. The launcher, themed and notification
+  icons use its mark.
+
 ### Review page
 - `review/index.html` shows status, screen drawings, this log, changed lines and the test checklist. It is rebuilt
   after every debug build.

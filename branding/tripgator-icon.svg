@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="111 0 300 300" width="300" height="300" role="img" aria-label="TripGator">
+  <rect x="111" width="300" height="300" rx="60" fill="#FEFBD3"/>
+  <g transform="translate(0 10)">
+  <path fill="#8DB63C" d="M261,35L291,65L256,128L190,155L166,140L161,135Z"/>
+  <path fill="#2E9BD6" d="M299,73L355,129L334,150L270,117Z"/>
+  <path fill="#BFC3C4" d="M176,150L194,159L240,140L240,200L226,200Z"/>
+  <path fill="#F5B921" d="M270,127L350,164L296,200L270,200Z"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M261,228C236,197 217,176 217,148A44,44 0,0 1,305 148C305,176 286,197 261,228Z"/>
+  <path fill="#E0262B" d="M261,228C236,197 217,176 217,148A44,44 0,0 1,305 148C305,176 286,197 261,228Z"/>
+  <path fill="#CE1F25" d="M261,104A44,44 0,0 1,305 148C305,176 286,197 261,228Z"/>
+  <path fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M221,134L246,146M232,117L250,136M219,163L245,152L252,190M276,110L268,132M303,141L278,150L296,178M270,168L262,212"/>
+  <path fill="#FEFBD3" d="M242,148A19,19 0,1 0,280,148A19,19 0,1 0,242,148Z"/>
+  <path fill="none" stroke="#E0262B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M232,228C214,230 214,237 261,237C308,237 308,230 290,228"/>
+  <path fill="none" stroke="#E0262B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M222,235C186,241 214,247 261,247C308,247 336,241 300,235"/>
+  </g>
+</svg>
