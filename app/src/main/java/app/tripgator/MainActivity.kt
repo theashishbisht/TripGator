@@ -20,7 +20,9 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -40,7 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import app.tripgator.core.nav.LatLon
+import app.tripgator.core.nav.GeoLink
 import app.tripgator.data.Stop
 import app.tripgator.ui.PodScreen
 import app.tripgator.ui.RideScreen
@@ -53,7 +55,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleGeoIntent(intent)
+        if (savedInstanceState == null) handleGeoIntent(intent) // not again after a rotation or restore
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF8BC34A), secondary = Color(0xFFF2B705), tertiary = Color(0xFFF2B705))) {
                 var granted by remember { mutableStateOf(hasPermissions()) }
@@ -73,18 +75,19 @@ class MainActivity : ComponentActivity() {
         handleGeoIntent(intent)
     }
 
-    /** "Open with TripGator" from other apps that share geo: links (e.g. Organic Maps, many contact/place apps). */
+    /** A place from a link, waiting for the rider to accept it. */
+    private var linkedPlace by mutableStateOf<Stop?>(null)
+
+    /**
+     * "Open with TripGator" from other apps that share geo: links. Any app or web page can send one, so nothing is
+     * planned (which would send your position to the routing service) until you confirm.
+     */
     private fun handleGeoIntent(i: Intent?) {
         val uri = i?.data ?: return
         if (uri.scheme != "geo") return
         val ssp = uri.schemeSpecificPart ?: return
-        val q = Regex("""q=(-?\d+\.?\d*),\s*(-?\d+\.?\d*)""").find(ssp)
-        val head = Regex("""^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)""").find(ssp)
-        val m = q ?: head ?: return
-        val lat = m.groupValues[1].toDouble(); val lon = m.groupValues[2].toDouble()
-        if (lat == 0.0 && lon == 0.0) return
-        val label = Regex("""\(([^)]+)\)""").find(ssp)?.groupValues?.get(1) ?: "Shared place"
-        app.planner.addStop(Stop(label, LatLon(lat, lon)))
+        val place = GeoLink.parse(ssp) ?: return
+        linkedPlace = Stop(place.label ?: "Shared place", place.at)
     }
 
     private fun required(): List<String> = buildList {
@@ -121,6 +124,16 @@ class MainActivity : ComponentActivity() {
         }
         // Start waiting for the Pod in the background as soon as we're set up (paired users).
         LaunchedEffect(Unit) { if (c.settings.podAddress != null) c.enable() }
+
+        linkedPlace?.let { p ->
+            AlertDialog(
+                onDismissRequest = { linkedPlace = null },
+                title = { Text("Add this place?") },
+                text = { Text("Another app or web page sent:\n${p.label}\n%.5f, %.5f".format(p.at!!.lat, p.at.lon)) },
+                confirmButton = { TextButton({ app.planner.addStop(p); linkedPlace = null; tab = 0 }) { Text("Add") } },
+                dismissButton = { TextButton({ linkedPlace = null }) { Text("Ignore") } },
+            )
+        }
 
         Scaffold(bottomBar = {
             NavigationBar {

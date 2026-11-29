@@ -17,7 +17,7 @@ DATA = os.path.join(REVIEW, ".data.json")  # last seen sources + history of upda
 PATTERNS = ["app/src/**/*.kt", "app/src/**/*.xml", "core/src/**/*.kt", "*.gradle.kts", "app/*.gradle.kts",
             "core/*.gradle.kts", "*.md"]
 KEEP_UPDATES = 30
-APK = os.path.join(ROOT, "app/build/outputs/apk/debug/app-debug.apk")
+APKS = [os.path.join(ROOT, "app/build/outputs/apk", t, "app-%s.apk" % t) for t in ("debug", "release")]
 
 
 def read(path):
@@ -119,10 +119,11 @@ def markdown(text):
 def build_status(files):
     rows = []
     newest = max(os.path.getmtime(os.path.join(ROOT, n)) for n in files if not n.endswith(".md"))
-    if os.path.exists(APK):
-        built = os.path.getmtime(APK)
+    apk = max((p for p in APKS if os.path.exists(p)), key=os.path.getmtime, default=None)
+    if apk:
+        built = os.path.getmtime(apk)
         ok = built >= newest
-        rows.append(("App (APK)", "Built %s, %.1f MB" % (stamp(built), os.path.getsize(APK) / 1e6) if ok else
+        rows.append(("App (APK)", "%s built %s, %.1f MB" % (os.path.basename(apk), stamp(built), os.path.getsize(apk) / 1e6) if ok else
                      "Out of date: code changed after the last successful build (%s)" % stamp(built), ok))
     else:
         rows.append(("App (APK)", "Not built yet", False))

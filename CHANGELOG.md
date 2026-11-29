@@ -15,6 +15,13 @@
 
 Clock faces were not added: no known command changes the Pod's clock design.
 
+### Security (0.3.1)
+- Install the **release** APK from now on: it can't be inspected over USB the way a debug build can.
+- Places sent by other apps or web pages ask before they are added; bad coordinates and odd labels are rejected.
+- The pairing PIN is hidden in the frame log, and only the linked Pod can add to it.
+- Saved routes, settings and the pod address no longer go to cloud backup.
+- Gradle download checksum and GitHub Actions versions are pinned; the workflow can only read the code.
+
 ### Logo
 - New map-pin logo with "Live Long, Travel Long", as SVG in `branding/`. The launcher, themed and notification
   icons use its mark.

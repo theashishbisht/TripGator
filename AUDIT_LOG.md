@@ -1,5 +1,23 @@
 # Audit log
 
+## 2026-11-29: security review (version 0.3.1)
+
+**Scope:** manifest, links from other apps, Bluetooth, storage, backup, logs, build tools and GitHub workflow.
+**Not covered:** a penetration test, a scan of third-party libraries for known flaws, Google Cloud settings, running on a phone.
+
+| Severity | Finding | Status |
+|---|---|---|
+| High | Published APK was debuggable, exposing saved places over USB | Fixed in the release build; 0.3.0 download still to be removed |
+| Medium | Any web page could add a destination and trigger routing | Fixed; link parsing tested |
+| Medium | Saved routes and pod address were included in cloud backup | Fixed |
+| Low | Pairing PIN visible in the frame log | Fixed, untested |
+| Low | Any Bluetooth device could fill the frame log | Fixed, untested |
+| Low | Build downloads and workflow actions not pinned | Fixed |
+| Open | Google key can be extracted from any APK | Limit it in Google Cloud: restrictions and quotas |
+| Open | Signed with the Android debug key from this PC | Move to your own key (needs a reinstall) |
+| Open | The Pod protocol has no encryption of its own; a nearby device could imitate a Pod | Pair away from other bikes |
+
+
 ## 2026-11-29
 
 **Scope:** code review of the `core` and `app` modules, a debug build, unit tests and Android lint.

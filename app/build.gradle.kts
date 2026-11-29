@@ -20,8 +20,8 @@ android {
         applicationId = "app.tripgator"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.3.1"
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
         buildConfigField("String", "MAPS_API_KEY", "\"$mapsApiKey\"")
     }
@@ -72,10 +72,10 @@ dependencies {
     implementation("org.maplibre.gl:android-sdk:11.5.2")
 }
 
-// Local only: refresh review/index.html after every debug build.
+// Local only: refresh review/index.html after every build.
 val updateReview by tasks.registering(Exec::class) {
     workingDir = rootDir
     commandLine("python", "review/update.py")
     onlyIf { System.getenv("CI") == null && File(workingDir, "review/update.py").exists() }
 }
-tasks.matching { it.name == "assembleDebug" }.configureEach { finalizedBy(updateReview) }
+tasks.matching { it.name == "assembleDebug" || it.name == "assembleRelease" }.configureEach { finalizedBy(updateReview) }

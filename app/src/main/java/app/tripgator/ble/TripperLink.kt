@@ -236,8 +236,11 @@ class TripperLink(private val context: Context, private val memory: PodMemory) {
             preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray?,
         ) {
             if (responseNeeded) server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null)
-            val hex = value?.joinToString(" ") { "%02X".format(it) } ?: ""
-            handler.post { addLog(FrameLog(System.currentTimeMillis(), outbound = false, hex = hex)) }
+            // Any nearby device can reach this server: only log the Pod we're linked to, and only a packet's worth.
+            val hex = value?.take(TripperPacket.LENGTH)?.joinToString(" ") { "%02X".format(it) } ?: ""
+            handler.post {
+                if (device.address == gatt?.device?.address) addLog(FrameLog(System.currentTimeMillis(), outbound = false, hex = hex))
+            }
         }
     }
 
@@ -456,7 +459,8 @@ class TripperLink(private val context: Context, private val memory: PodMemory) {
         pendingWrite = null
         lastWriteAt = System.currentTimeMillis()
         if (ok) keepalive.onWritten(p, lastWriteAt)
-        addLog(FrameLog(lastWriteAt, outbound = true, hex = p.toHex(), note = if (ok) "" else "write failed"))
+        val shown = if (p[0] == PIN_OPCODE) "20 (PIN hidden)" else p.toHex()
+        addLog(FrameLog(lastWriteAt, outbound = true, hex = shown, note = if (ok) "" else "write failed"))
         return ok
     }
 
@@ -481,5 +485,6 @@ class TripperLink(private val context: Context, private val memory: PodMemory) {
         val SERVICE_UUID: UUID = UUID.fromString("01FF0100-BA5E-F4EE-5CA1-EB1E5E4B1CE0")
         val CHAR_UUID: UUID = UUID.fromString("01FF0101-BA5E-F4EE-5CA1-EB1E5E4B1CE0")
         private const val MIN_GAP_MS = 55L
+        private const val PIN_OPCODE = 0x20
     }
 }

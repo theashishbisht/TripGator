@@ -35,6 +35,10 @@ uninstalling first, which deletes saved routes and pairing.
 **Review page:** open `review/index.html` in a browser. Each debug build refreshes it; to refresh without building,
 run `python review/update.py`. Tick **Auto-refresh** to leave it open.
 
+**APK to install and share:** `.\gradlew :app:assembleRelease`, then use
+`app\build\outputs\apk\release\app-release.apk`. Avoid debug builds on your daily phone: anyone with the unlocked
+phone and USB debugging can read their data.
+
 ## 4. Install
 Turn on USB debugging, connect the phone, then:
 ```powershell
