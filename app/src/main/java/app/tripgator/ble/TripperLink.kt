@@ -175,7 +175,7 @@ class TripperLink(private val context: Context, private val memory: PodMemory) {
         begin()
         if (gatt != null && characteristic != null) {
             send(Commands.HANDSHAKE_SHOW_PIN); _state.value = LinkState.EnterPin
-        } else resumeScanning()
+        } else if (gatt == null) resumeScanning() // already connecting: the session will ask for the PIN
     }
 
     fun submitPin(pin: String) = scope.launch {
@@ -202,7 +202,10 @@ class TripperLink(private val context: Context, private val memory: PodMemory) {
     fun setScreen(p: TripperPacket?) = scope.launch { keepalive.setScreen(p) }
 
     /** Send a single packet (clock sync, icon test). */
-    fun sendOnce(p: TripperPacket) = scope.launch { oneShots.addLast(p) }
+    fun sendOnce(p: TripperPacket) = scope.launch {
+        // Not kept for later: a clock packet sent minutes late would set the wrong time. Connecting sends a fresh one.
+        if (characteristic != null) oneShots.addLast(p)
+    }
 
     fun syncClock() = sendOnce(clockPacket())
 
@@ -364,7 +367,7 @@ class TripperLink(private val context: Context, private val memory: PodMemory) {
             gatt = device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
             // A connection attempt that never completes (status 147 on some phones).
             delay(15_000)
-            if (_state.value == LinkState.Connecting) { note("connect timeout"); dropAndRescan() }
+            if (characteristic == null) { note("connect timeout"); dropAndRescan() } // also covers a Pod that never lists its services
         }
     }
 
@@ -372,7 +375,6 @@ class TripperLink(private val context: Context, private val memory: PodMemory) {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) = handler.post {
             if (g != gatt) { g.close(); return@post }
             if (newState == BluetoothProfile.STATE_CONNECTED) {
-                connectWatchdog?.cancel()
                 note("connected (status $status)")
                 _state.value = LinkState.Handshaking
                 g.discoverServices()
@@ -386,6 +388,7 @@ class TripperLink(private val context: Context, private val memory: PodMemory) {
             if (g != gatt) return@post
             val c = g.getService(SERVICE_UUID)?.getCharacteristic(CHAR_UUID)
             if (c == null) { _state.value = LinkState.Problem("This doesn't look like a Tripper Pod"); dropAndRescan(); return@post }
+            connectWatchdog?.cancel()
             characteristic = c
             startSession(g.device)
         }.let { }

@@ -54,7 +54,12 @@ class RouteStore(context: Context) {
 
     fun refresh() { _routes.value = loadAll() }
 
-    private fun write(r: SavedRoute) = File(dir, "${r.id}.json").writeText(toJson(r).toString())
+    /** Written to a spare file first, so a crash or full storage can't destroy the saved copy. */
+    private fun write(r: SavedRoute) {
+        val tmp = File(dir, "${r.id}.tmp")
+        tmp.writeText(toJson(r).toString())
+        if (!tmp.renameTo(File(dir, "${r.id}.json"))) throw java.io.IOException("Could not save the route")
+    }
 
     private fun loadAll(): List<SavedRoute> =
         (dir.listFiles { f -> f.extension == "json" } ?: emptyArray())

@@ -20,7 +20,7 @@ object ManeuverParsing {
             "RAMP_LEFT", "RAMP_RIGHT" -> {
                 val dir = if (maneuver.endsWith("LEFT")) Direction.LEFT else Direction.RIGHT
                 // Google uses RAMP for both getting on and off; the text tells them apart.
-                val kind = if ("exit" in text || "off" in text) ManeuverKind.OFF_RAMP else ManeuverKind.ON_RAMP
+                val kind = if (Regex("""\b(exit|off)\b""").containsMatchIn(text)) ManeuverKind.OFF_RAMP else ManeuverKind.ON_RAMP
                 ParsedManeuver(kind, if (kind == ManeuverKind.OFF_RAMP) dir else slight(dir))
             }
             "MERGE" -> ParsedManeuver(ManeuverKind.MERGE, sideFromText(text))

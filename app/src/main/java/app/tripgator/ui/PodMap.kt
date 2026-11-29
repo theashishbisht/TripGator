@@ -50,6 +50,7 @@ fun PodMap(
     recenter: Int,
     follow: Boolean,
     onLongPress: (LatLon) -> Unit,
+    onTap: () -> Unit,
     onSelectRoute: (Int) -> Unit,
     onCenter: (LatLon) -> Unit,
     modifier: Modifier = Modifier,
@@ -60,8 +61,12 @@ fun PodMap(
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
     val longPress by rememberUpdatedState(onLongPress)
+    val tap by rememberUpdatedState(onTap)
     val select by rememberUpdatedState(onSelectRoute)
     val center by rememberUpdatedState(onCenter)
+
+    var following by remember(follow) { mutableStateOf(follow) }
+    val pause by rememberUpdatedState { following = false }
 
     DisposableEffect(lifecycle) {
         val obs = LifecycleEventObserver { _, e ->
@@ -91,6 +96,7 @@ fun PodMap(
             m.cameraPosition = CameraPosition.Builder().target(LatLng(me?.lat ?: 20.6, me?.lon ?: 78.9)).zoom(if (me != null) 14.0 else 4.0).build()
             m.addOnMapLongClickListener { p -> longPress(LatLon(p.latitude, p.longitude)); true }
             m.addOnMapClickListener { p ->
+                tap()
                 // A finger is wider than a line: look for a grey route within a few pixels of the tap.
                 val at = m.projection.toScreenLocation(p)
                 val r = 24 * context.resources.displayMetrics.density / 2
@@ -100,6 +106,8 @@ fun PodMap(
             }
             fun report() { m.cameraPosition.target?.let { center(LatLon(it.latitude, it.longitude)) } }
             m.addOnCameraIdleListener { report() }
+            // Dragging or zooming while riding pauses following, until My location is tapped.
+            m.addOnCameraMoveStartedListener { if (it == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) pause() }
             report()
             m.setStyle(Style.Builder().fromUri(styleUrl)) { s ->
                 s.addSource(GeoJsonSource("alt", EMPTY))
@@ -157,12 +165,12 @@ fun PodMap(
     }
 
     var centredOnce by remember { mutableStateOf(false) }
-    LaunchedEffect(style, me, follow) {
+    LaunchedEffect(style, me, following) {
         val s = style ?: return@LaunchedEffect
         s.getSourceAs<GeoJsonSource>("me")?.setGeoJson(me?.let { pointsJson(listOf(it)) } ?: EMPTY)
-        if (me != null && (follow || (!centredOnce && route == null))) {
+        if (me != null && (following || (!follow && !centredOnce && route == null))) {
             centredOnce = true
-            map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lon), if (follow) 16.0 else 14.0), 600)
+            map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lon), if (following) 16.0 else 14.0), 600)
         }
     }
 
@@ -182,6 +190,7 @@ fun PodMap(
     }
 
     LaunchedEffect(recenter) {
+        if (recenter > 0) following = follow
         if (recenter > 0 && me != null) map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lon), 16.0), 600)
     }
 

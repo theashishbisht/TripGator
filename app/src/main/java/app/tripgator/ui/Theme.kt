@@ -25,6 +25,10 @@ object Palette {
     val StopDot = Color(0xFFD32F2F)     // Stops and destination on the OpenStreetMap map
     val StartDot = Color(0xFF2E7D32)    // Chosen start on the OpenStreetMap map
     val MeDot = Color(0xFF1E88E5)       // Your position on the OpenStreetMap map
+    val MapButton = Color(0xFFFFFFFF)   // My location and Pick location buttons on a light map
+    val MapButtonInk = Color(0xFF5F6368) // Their icon and text on a light map
+    val MapButtonDark = Color(0xFF2B2930) // The same buttons on the dark map
+    val MapButtonDarkInk = Color(0xFFCAC4D0) // Their icon and text on the dark map
     val DotEdge = Color(0xFFFFFFFF)     // Ring around the OpenStreetMap dots
 }
 

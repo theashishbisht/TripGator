@@ -46,7 +46,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,14 +56,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import app.tripgator.PlanState
 import app.tripgator.Planner
+import app.tripgator.R
 import app.tripgator.RideController
+import app.tripgator.START
 import app.tripgator.ble.LinkState
 import app.tripgator.core.nav.LatLon
 import app.tripgator.core.protocol.Icons as PodIcons
@@ -89,7 +96,16 @@ fun RideScreen(c: RideController, planner: Planner) {
     var heading by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(fix) { fix?.let { f -> if (f.speedMps > 1.5f) f.bearing?.let { heading = it } } }
 
-    DisposableEffect(Unit) { c.watchLocation(true); onDispose { c.watchLocation(false) } }
+    // Only while visible: otherwise GPS would keep running with the app in the background.
+    LifecycleStartEffect(Unit) { c.watchLocation(true); onStopOrDispose { c.watchLocation(false) } }
+
+    // The keyboard opens only when the search box or a place in the plan is tapped, and closes as soon as one is set.
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val searchBox = remember { FocusRequester() }
+    val closeKeyboard = { focus.clearFocus(); keyboard?.hide(); Unit }
+    LaunchedEffect(plan.origin, plan.stops, ride.navigating) { query = ""; closeKeyboard() }
+    val startEditing: (Int) -> Unit = { i -> planner.edit(i); query = ""; planner.clearResults(); searchBox.requestFocus(); keyboard?.show() }
     BackHandler(pickingNow) { picking = false }
 
     Box(Modifier.fillMaxSize()) {
@@ -104,15 +120,15 @@ fun RideScreen(c: RideController, planner: Planner) {
         if (useGoogle) {
             // While picking, no padding: the map's centre must be exactly under the pin in the middle of the screen.
             GoogleRideMap(shownRoutes, shownRoute, shownStops, shownOrigin, fix?.at, settings.riderMarker, heading, recenter, follow = ride.navigating,
-                traffic = settings.showTraffic, dark = settings.darkMap, onLongPress = longPress,
+                traffic = settings.showTraffic, dark = settings.darkMap, onLongPress = longPress, onTap = closeKeyboard,
                 onSelectRoute = planner::selectRoute, onCenter = { center = it },
-                topPadding = if (pickingNow) 0 else 120,
-                bottomPadding = if (pickingNow) 0 else if (ride.navigating) 170 else if (plan.stops.isNotEmpty()) 280 else 70,
+                topPadding = if (pickingNow) 0 else if (ride.navigating) 60 else 120,
+                bottomPadding = if (pickingNow) 0 else if (ride.navigating) 170 else if (plan.stops.isNotEmpty()) 240 else 20,
                 modifier = Modifier.fillMaxSize())
         } else {
             PodMap(
                 styleUrl = settings.mapStyleUrl, routes = shownRoutes, route = shownRoute, stops = shownStops, origin = shownOrigin,
-                me = fix?.at, marker = settings.riderMarker, heading = heading, recenter = recenter, follow = ride.navigating, onLongPress = longPress, onSelectRoute = planner::selectRoute,
+                me = fix?.at, marker = settings.riderMarker, heading = heading, recenter = recenter, follow = ride.navigating, onLongPress = longPress, onTap = closeKeyboard, onSelectRoute = planner::selectRoute,
                 onCenter = { center = it }, modifier = Modifier.fillMaxSize(),
             )
         }
@@ -145,19 +161,25 @@ fun RideScreen(c: RideController, planner: Planner) {
                         OutlinedTextField(
                             value = query,
                             onValueChange = { query = it; planner.search(it) },
-                            placeholder = { Text(if (plan.searchingStart) "Search a starting point" else "Search a destination") },
+                            placeholder = { Text(when {
+                                plan.editing == START -> "Search a starting point"
+                                plan.editing != null -> "Search a new place"
+                                plan.stops.isEmpty() -> "Search a destination"
+                                else -> "Add another stop"
+                            }) },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { planner.search(query, submit = true) }),
+                            keyboardActions = KeyboardActions(onSearch = { planner.search(query, submit = true); closeKeyboard() }),
                             leadingIcon = { Icon(Icons.Default.Search, null) },
                             trailingIcon = {
                                 if (plan.searching) CircularProgressIndicator(Modifier.width(20.dp), strokeWidth = 2.dp)
-                                else if (query.isNotEmpty() || plan.searchingStart) IconButton({
-                                    query = ""; planner.clearResults(); planner.searchForStart(false)
+                                else if (query.isNotEmpty() || plan.editing != null) IconButton({
+                                    query = ""; planner.clearResults(); planner.edit(null); closeKeyboard()
                                 }) { Icon(Icons.Default.Clear, "Clear") }
                             },
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().focusRequester(searchBox),
                         )
+                        plan.searchError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(10.dp)) }
                         if (plan.results.isNotEmpty()) LazyColumn(Modifier.heightIn(max = 280.dp)) {
                             items(plan.results) { p ->
                                 Column(Modifier.fillMaxWidth().clickable { planner.addPlace(p); query = "" }.padding(12.dp)) {
@@ -171,20 +193,26 @@ fun RideScreen(c: RideController, planner: Planner) {
                     }
                 }
             }
+            if (ride.navigating || plan.results.isEmpty()) Column(Modifier.align(Alignment.End).padding(top = 8.dp),
+                horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val dark = useGoogle && settings.darkMap
+                MapButton(dark, enabled = fix != null, onClick = { closeKeyboard(); recenter++ }) {
+                    Icon(painterResource(R.drawable.ic_my_location), "My location", Modifier.padding(9.dp).size(22.dp))
+                }
+                if (!ride.navigating) MapButton(dark, onClick = { closeKeyboard(); picking = true }) {
+                    Row(Modifier.padding(horizontal = 8.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Place, null, Modifier.size(15.dp))
+                        Text(" Pick location", fontSize = 11.sp)
+                    }
+                }
+            }
         }
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp)) {
             if (ride.navigating) NavCard(ride, onStop = { c.stopNavigation() })
             else if (plan.results.isEmpty()) {
-                Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton({ recenter++ }, enabled = fix != null) { Text("My location") }
-                    FilledTonalButton({ picking = true }) {
-                        Icon(Icons.Default.Place, null, Modifier.size(18.dp))
-                        Text(" Pick on map")
-                    }
-                }
                 if (plan.stops.isNotEmpty() || plan.origin != null || plan.error != null)
-                    PlanCard(c, planner, plan, onSave = { saveDialog = true })
+                    PlanCard(c, planner, plan, startEditing, onSave = { closeKeyboard(); saveDialog = true })
             }
         }
     }
@@ -200,7 +228,9 @@ fun RideScreen(c: RideController, planner: Planner) {
     }
 
     if (saveDialog) {
-        var name by remember { mutableStateOf(plan.stops.lastOrNull()?.label ?: "") }
+        var name by remember {
+            mutableStateOf(c.routes.routes.value.find { it.id == plan.savedId }?.name ?: plan.stops.lastOrNull()?.label ?: "")
+        }
         AlertDialog(
             onDismissRequest = { saveDialog = false },
             title = { Text("Save route") },
@@ -238,6 +268,15 @@ private fun PodChip(link: LinkState, onTap: () -> Unit) {
     )
 }
 
+/** Small floating button in the colours of the map below it, like Google's own. */
+@Composable
+private fun MapButton(dark: Boolean, enabled: Boolean = true, onClick: () -> Unit, content: @Composable () -> Unit) {
+    val ink = if (dark) Palette.MapButtonDarkInk else Palette.MapButtonInk
+    Surface(onClick, enabled = enabled, shape = RoundedCornerShape(6.dp), shadowElevation = 2.dp,
+        color = (if (dark) Palette.MapButtonDark else Palette.MapButton).copy(alpha = 0.9f),
+        contentColor = if (enabled) ink else ink.copy(alpha = 0.4f), content = content)
+}
+
 /** Shown while a pin sits in the middle of the map. */
 @Composable
 private fun PickCard(hasDestination: Boolean, center: LatLon?, planner: Planner, done: () -> Unit, modifier: Modifier) {
@@ -256,21 +295,23 @@ private fun PickCard(hasDestination: Boolean, center: LatLon?, planner: Planner,
 }
 
 @Composable
-private fun PlanCard(c: RideController, planner: Planner, plan: PlanState, onSave: () -> Unit) {
+private fun PlanCard(c: RideController, planner: Planner, plan: PlanState, onEdit: (Int) -> Unit, onSave: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).heightIn(max = 130.dp).verticalScroll(rememberScrollState())) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("From: ${plan.origin?.label ?: "Your location"}  ✎",
-                            Modifier.weight(1f).clickable { planner.searchForStart(true) }.padding(vertical = 8.dp),
+                            Modifier.weight(1f).clickable { onEdit(START) }.padding(vertical = 8.dp),
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            color = if (plan.searchingStart) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                            color = if (plan.editing == START) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                         if (plan.origin != null) IconButton({ planner.setStart(null) }) { Icon(Icons.Default.Close, "Start from my location") }
                     }
                     plan.stops.forEachIndexed { i, s ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${if (i == plan.stops.lastIndex) "To" else "Via"}: ${s.label}", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${if (i == plan.stops.lastIndex) "To" else "Via"}: ${s.label}  ✎",
+                                Modifier.weight(1f).clickable { onEdit(i) }.padding(vertical = 8.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                color = if (plan.editing == i) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
                             IconButton({ planner.removeStop(i) }) { Icon(Icons.Default.Close, "Remove stop") }
                         }
                     }
@@ -297,7 +338,7 @@ private fun PlanCard(c: RideController, planner: Planner, plan: PlanState, onSav
                 if (plan.route == null && plan.error != null) Button({ planner.computeRoute() }) { Text("Retry") }
                 Button({ planner.go() }, enabled = plan.route != null) { Text("Ride") }
                 OutlinedButton(onSave, enabled = plan.route != null) { Text(if (plan.savedId != null) "Saved" else "Save") }
-                if (c.maps.engine == MapEngine.OSM) OutlinedButton({ plan.route?.let { c.offlineMaps.downloadRoute(plan.stops.lastOrNull()?.label ?: "Route", it.points) } },
+                if (c.maps.engine == MapEngine.OSM && plan.provider != GoogleApis.ID) OutlinedButton({ plan.route?.let { c.offlineMaps.downloadRoute(plan.stops.lastOrNull()?.label ?: "Route", it.points) } },
                     enabled = plan.route != null) { Text("Offline map") }
                 TextButton({ planner.clear() }) { Text("Clear") }
             }

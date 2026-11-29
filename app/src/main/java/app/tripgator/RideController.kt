@@ -7,8 +7,10 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import app.tripgator.ble.LinkState
 import app.tripgator.ble.TripperLink
 import app.tripgator.core.nav.Geo
@@ -260,6 +262,8 @@ class RideController(private val app: Context, val settings: Settings, val route
 
     private val lm = app.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     private var listening = false
+    private var lastGpsAt = -NETWORK_AFTER_MS
+    val locationOn: Boolean get() = LocationManagerCompat.isLocationEnabled(lm)
     private var uiWatchers = 0
 
     /** The map screen asks for location while visible; navigation and compass ask while active. */
@@ -268,6 +272,11 @@ class RideController(private val app: Context, val settings: Settings, val route
     // An explicit object (not a lambda): on Android < 11 the other LocationListener methods are abstract.
     private val listener = object : LocationListener {
         override fun onLocationChanged(l: Location) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - l.elapsedRealtimeNanos / 1_000_000 > FRESH_MS) return // "last known" can be hours old and far away
+            if (l.provider == LocationManager.GPS_PROVIDER) lastGpsAt = now
+            // Network position helps indoors while planning; guidance only ever uses GPS.
+            else if (_ride.value.navigating || now - lastGpsAt < NETWORK_AFTER_MS || l.accuracy > 300) return
             onFix(Fix(LatLon(l.latitude, l.longitude), l.accuracy, l.speed, if (l.hasBearing()) l.bearing else null, l.time))
         }
         override fun onProviderEnabled(provider: String) {}
@@ -280,14 +289,21 @@ class RideController(private val app: Context, val settings: Settings, val route
         val compass = settings.value.compassWhenIdle && link.state.value == LinkState.Connected
         val need = _ride.value.navigating || uiWatchers > 0 || compass
         if (need && !listening) {
-            runCatching {
-                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener, Looper.getMainLooper())
-                lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)?.let { listener.onLocationChanged(it) }
+            _fix.value?.let { if (System.currentTimeMillis() - it.timeMs > FRESH_MS) _fix.value = null }
+            for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) runCatching {
+                if (provider !in lm.allProviders) return@runCatching
+                lm.requestLocationUpdates(provider, 1000L, 0f, listener, Looper.getMainLooper())
                 listening = true
+                lm.getLastKnownLocation(provider)?.let { listener.onLocationChanged(it) }
             }
         } else if (!need && listening) {
             lm.removeUpdates(listener); listening = false
         }
+    }
+
+    private companion object {
+        const val FRESH_MS = 120_000L
+        const val NETWORK_AFTER_MS = 10_000L
     }
 
     fun distanceToRouteStart(r: Route): Double? = _fix.value?.let { Geo.distance(it.at, r.points.first()) }

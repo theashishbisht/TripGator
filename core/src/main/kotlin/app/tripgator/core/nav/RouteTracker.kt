@@ -24,8 +24,9 @@ class RouteTracker(
     private var badFixes = 0
     private var arrived = false
     private var bestAlong = 0.0
+    private var lastAlong = 0.0
 
-    fun reset() { segIndex = 0; badFixes = 0; arrived = false; bestAlong = 0.0 }
+    fun reset() { segIndex = 0; badFixes = 0; arrived = false; bestAlong = 0.0; lastAlong = 0.0 }
 
     fun update(fix: LatLon, accuracyM: Double = 10.0): Guidance {
         val pts = route.points
@@ -43,7 +44,7 @@ class RouteTracker(
         val (seg, offset, t) = best
         val along = cum[seg] + t * (cum[seg + 1] - cum[seg])
 
-        if (offset > threshold) badFixes++ else { badFixes = 0; segIndex = seg; bestAlong = maxOf(bestAlong, along) }
+        if (offset > threshold) badFixes++ else { badFixes = 0; segIndex = seg; lastAlong = along; bestAlong = maxOf(bestAlong, along) }
         val offRoute = badFixes >= offRouteFixes
         val s = if (offset > threshold) bestAlong else along
 
@@ -76,11 +77,19 @@ class RouteTracker(
         return i
     }
 
+    /**
+     * Nearest segment, preferring the one that continues from the last position. Where a route runs back along the
+     * same road, distance alone can't tell the two directions apart and guidance would jump between them.
+     */
     private fun search(p: LatLon, from: Int, to: Int): Triple<Int, Double, Double> {
-        var bestSeg = from; var bestD = Double.MAX_VALUE; var bestT = 0.0
+        val cum = route.cumulative
+        var bestSeg = from; var bestD = Double.MAX_VALUE; var bestT = 0.0; var bestCost = Double.MAX_VALUE
         for (i in from..to.coerceAtMost(route.points.size - 2)) {
             val pr = Geo.project(p, route.points[i], route.points[i + 1])
-            if (pr.distanceM < bestD) { bestD = pr.distanceM; bestSeg = i; bestT = pr.t }
+            val moved = cum[i] + pr.t * (cum[i + 1] - cum[i]) - lastAlong
+            val jump = (if (moved < 0) -moved / 5 else moved / 6).coerceAtMost(MAX_JUMP_COST)
+            val cost = pr.distanceM + jump
+            if (cost < bestCost) { bestCost = cost; bestD = pr.distanceM; bestSeg = i; bestT = pr.t }
         }
         return Triple(bestSeg, bestD, bestT)
     }
@@ -89,6 +98,7 @@ class RouteTracker(
 
     companion object {
         const val WINDOW_AHEAD_M = 1500.0
+        const val MAX_JUMP_COST = 20.0
         const val ARRIVE_WINDOW_M = 200.0
         const val PASSED_TOLERANCE_M = 8.0
     }

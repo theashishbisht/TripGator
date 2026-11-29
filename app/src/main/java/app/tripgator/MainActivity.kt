@@ -3,10 +3,13 @@ package app.tripgator
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -27,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,10 +40,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.tripgator.core.nav.GeoLink
 import app.tripgator.data.Stop
 import app.tripgator.ui.PodScreen
@@ -58,6 +64,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             TripGatorTheme {
                 var granted by remember { mutableStateOf(hasPermissions()) }
+                // Coming back from the phone's settings may have granted (or removed) something.
+                LifecycleResumeEffect(Unit) { granted = hasPermissions(); onPauseOrDispose {} }
                 if (!granted) PermissionGate { granted = hasPermissions() } else AppShell()
             }
         }
@@ -98,7 +106,8 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun PermissionGate(onResult: () -> Unit) {
-        val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onResult() }
+        var asked by remember { mutableStateOf(false) }
+        val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { asked = true; onResult() }
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("TRIPGATOR", style = MaterialTheme.typography.headlineLarge)
             Text("To talk to your Tripper Pod and guide you, TripGator needs:")
@@ -108,13 +117,20 @@ class MainActivity : ComponentActivity() {
                 val all = required() + if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
                 launcher.launch(all.toTypedArray())
             }) { Text("Allow") }
+            if (asked) {
+                Text("Something is still not allowed. Location must be Precise. If Allow does nothing, use the phone's settings.")
+                OutlinedButton({
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+                }) { Text("Open app settings") }
+            }
         }
     }
 
     @Composable
     private fun AppShell() {
         val c = app.controller
-        var tab by remember { mutableIntStateOf(0) }
+        var tab by rememberSaveable { mutableIntStateOf(0) }
+        BackHandler(tab != 0) { tab = 0 }
         val settings by c.settings.flow.collectAsState()
         val ride by c.ride.collectAsState()
         LaunchedEffect(settings.keepScreenOn, ride.navigating) {
@@ -128,7 +144,7 @@ class MainActivity : ComponentActivity() {
             AlertDialog(
                 onDismissRequest = { linkedPlace = null },
                 title = { Text("Add this place?") },
-                text = { Text("Another app or web page sent:\n${p.label}\n%.5f, %.5f".format(p.at!!.lat, p.at.lon)) },
+                text = { Text("Another app or web page sent:\n" + p.label + "\n" + "%.5f, %.5f".format(p.at!!.lat, p.at.lon)) },
                 confirmButton = { TextButton({ app.planner.addStop(p); linkedPlace = null; tab = 0 }) { Text("Add") } },
                 dismissButton = { TextButton({ linkedPlace = null }) { Text("Ignore") } },
             )

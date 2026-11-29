@@ -1,5 +1,30 @@
 # Audit log
 
+## 2026-11-30: bug audit (version 0.3.3)
+
+**Scope:** guidance, Pod link, location, planning, storage, permissions and screens, by reading the code.
+**Not covered:** running on a phone or Pod.
+
+| Severity | Finding | Status |
+|---|---|---|
+| High | Out-and-back routes: guidance could jump 1.5 km ahead or run backwards | Fixed, tested |
+| High | A shared place with `%` in its name crashed the app (added in 0.3.1) | Fixed, untested |
+| High | A place hours old could be used as your position | Fixed, untested |
+| Medium | GPS kept running in the background after leaving the Ride screen open | Fixed, untested |
+| Medium | Clock change while disconnected set a wrong time later | Fixed, untested |
+| Medium | A connection that never finished was not retried | Fixed, untested |
+| Medium | Map pulled back to you every second while riding | Fixed, untested |
+| Medium | Denied permissions left no way forward | Fixed, untested |
+| Low | "Officers Colony" ramp shown as an exit | Fixed, tested |
+| Low | Search errors replaced route errors | Fixed, untested |
+| Low | Pointless second Google request after a refusal | Fixed, untested |
+| Low | Offline map offered for Google routes | Fixed, untested |
+| Low | Saving could rename a route or damage its file | Fixed, untested |
+| Low | Back closed the app from any tab; rotation lost the tab | Fixed, untested |
+| Open | In a tunnel the Pod keeps the last distance until GPS returns | Not changed |
+| Open | Guidance pauses while a reroute request is running (up to about 40 s on a poor signal) | Not changed |
+| Open | Google places stay in the plan if you switch to OpenStreetMap | Not changed |
+
 ## 2026-11-29: security review (version 0.3.1)
 
 **Scope:** manifest, links from other apps, Bluetooth, storage, backup, logs, build tools and GitHub workflow.

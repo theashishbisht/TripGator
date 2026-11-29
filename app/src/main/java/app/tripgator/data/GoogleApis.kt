@@ -44,8 +44,8 @@ class GoogleApis(private val context: Context, private val key: String) {
             val s = prefs()
             val mode = if (s.twoWheeler) "TWO_WHEELER" else "DRIVE"
             return runCatching { computeRoutes(origin, stops, mode, s, alternatives) }.getOrElse { e ->
-                // No network or cancelled: a second attempt would only waste time.
-                if (e is CancellationException || e is IOException) throw e
+                // No network, cancelled, or refused (key, quota): a second attempt would only waste time.
+                if (e is CancellationException || e is IOException || e.message.orEmpty().startsWith("Google 4") && "Google 400" !in e.message.orEmpty()) throw e
                 // Two-wheeler routing isn't offered everywhere; fall back to the car profile.
                 if (mode == "TWO_WHEELER") computeRoutes(origin, stops, "DRIVE", s, alternatives) else throw e
             }

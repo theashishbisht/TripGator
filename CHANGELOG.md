@@ -15,6 +15,20 @@
 
 Clock faces were not added: no known command changes the Pod's clock design.
 
+### Audit fixes, keyboard and map buttons (0.3.3)
+- The keyboard closes as soon as a place is chosen, when you tap the map, or search. It opens again when you tap the
+  search box, or **From**, **Via** or **To** in the plan, which now replaces that place.
+- **My location** is a small target button at the top right again, with a small **Pick location** below it.
+- Guidance no longer jumps or slips backwards where a route returns along the same road.
+- A shared place with `%` in its name no longer crashes the app.
+- GPS stops when the app is in the background and you are not riding.
+- Old positions are never used for planning; indoors, network position is used until GPS is ready.
+- Dragging the map while riding stays put until you tap **My location**.
+- Changing the clock while the Pod is away no longer sets an old time later. A stuck connection is retried.
+- Search messages no longer hide route errors; "No places found" and "Turn on Location" are shown.
+- The permission screen can open the phone's settings. Back returns to Ride. Rotation keeps the tab.
+- Saving again keeps the route's name, and a failed save can't destroy the old copy.
+
 ### Route colour and rider marker (0.3.2)
 - The chosen route is blue with a navy edge on both maps, so it no longer blends into green traffic.
 - **Settings > Your marker on the map:** Dot, Bike, Arrow or Cube. Bike and Arrow turn the way you ride.

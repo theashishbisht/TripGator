@@ -58,7 +58,7 @@ The second command shows pod connection messages and crashes.
 ## 6. Daily use
 | Tab | Use it to |
 |---|---|
-| Ride | Search, long-press or **Pick on map**, choose a route, then **Ride** or **Save**; **Reconnect Pod** |
+| Ride | Search, long-press or **Pick location**, choose a route, then **Ride** or **Save**; **Reconnect Pod** |
 | Routes | Reuse saved routes and download offline maps |
 | Pod | Pair, reconnect, screen mode, clock, icon test, frame log |
 | Settings | Map engine, route options, pod display and battery |
@@ -66,7 +66,7 @@ The second command shows pod connection messages and crashes.
 - In OpenStreetMap mode, press the keyboard's search key to search.
 - Google routes are kept for 30 days, then need planning again online.
 - Tap **From** and then search to start somewhere else; **Swap** reverses the trip.
-- Other roads show only with a single destination. To force a road, use **Pick on map > Go via here**.
+- Other roads show only with a single destination. To force a road, use **Pick location > Go via here**.
 - The pod cannot show custom images, and its clock design cannot be changed.
 
 ## 7. Test checklist
@@ -77,11 +77,14 @@ The second command shows pod connection messages and crashes.
 - [ ] Search and routing work in Google mode and in OpenStreetMap mode.
 - [ ] A saved route opens in airplane mode.
 - [ ] A downloaded offline area shows without data (OpenStreetMap mode).
-- [ ] **Pick on map** places destination, start and via point exactly under the pin.
+- [ ] **Pick location** places destination, start and via point exactly under the pin.
 - [ ] Tapping a grey road selects it; **Ride** and **Save** use the selected one.
 - [ ] The blue route is easy to see with traffic on, on the light and the dark map.
 - [ ] Each rider marker shows on both maps; Bike and Arrow turn while moving.
-- [ ] **My location** centres the map on you.
+- [ ] The keyboard closes after choosing a place and stays closed; tapping the search box, **From** or **To** opens it.
+- [ ] Tapping **To** and searching replaces the destination.
+- [ ] **My location** centres the map on you; while riding, dragging the map stays until you tap it.
+- [ ] A route out and back on one road gives the right distances both ways.
 - [ ] **Swap** reverses the route; a saved route keeps its start.
 - [ ] **Show frame log** opens, and both Back buttons return to the Pod screen.
 

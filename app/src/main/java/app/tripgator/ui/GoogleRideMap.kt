@@ -25,6 +25,7 @@ import com.google.android.gms.maps.model.JointType
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.RoundCap
+import com.google.maps.android.compose.CameraMoveStartedReason
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
@@ -52,6 +53,7 @@ fun GoogleRideMap(
     traffic: Boolean,
     dark: Boolean,
     onLongPress: (LatLon) -> Unit,
+    onTap: () -> Unit,
     onSelectRoute: (Int) -> Unit,
     onCenter: (LatLon) -> Unit,
     topPadding: Int,
@@ -78,6 +80,7 @@ fun GoogleRideMap(
         mapColorScheme = if (dark) ComposeMapColorScheme.DARK else ComposeMapColorScheme.LIGHT,
         contentPadding = PaddingValues(top = topPadding.dp, bottom = bottomPadding.dp),
         onMapLoaded = { loaded = true },
+        onMapClick = { onTap() },
         onMapLongClick = { onLongPress(LatLon(it.latitude, it.longitude)) },
     ) {
         routes.forEachIndexed { i, r ->
@@ -122,14 +125,21 @@ fun GoogleRideMap(
         val b = LatLngBounds.builder().apply { points.forEach { include(LatLng(it.lat, it.lon)) } }.build()
         runCatching { camera.animate(CameraUpdateFactory.newLatLngBounds(b, 80), 700) }
     }
+    // Dragging or zooming while riding pauses following, until My location is tapped.
+    var following by remember(follow) { mutableStateOf(follow) }
+    LaunchedEffect(follow) {
+        snapshotFlow { camera.isMoving && camera.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE }
+            .collect { if (it) following = false }
+    }
     LaunchedEffect(recenter) {
+        if (recenter > 0) following = follow
         if (recenter > 0 && loaded && me != null) runCatching { camera.animate(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lon), 16f), 600) }
     }
     // Follow the rider while navigating; centre once otherwise.
     var centred by remember { mutableStateOf(false) }
-    LaunchedEffect(me, loaded, follow) {
+    LaunchedEffect(me, loaded, following) {
         if (!loaded || me == null) return@LaunchedEffect
-        if (follow) runCatching { camera.animate(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lon), 16.5f), 600) }
-        else if (!centred && route == null) { centred = true; runCatching { camera.animate(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lon), 14f), 600) } }
+        if (following) runCatching { camera.animate(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lon), 16.5f), 600) }
+        else if (!follow && !centred && route == null) { centred = true; runCatching { camera.animate(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lon), 14f), 600) } }
     }
 }
