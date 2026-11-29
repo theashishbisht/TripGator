@@ -1,0 +1,4 @@
+# Linux build machines need LF line endings in the Gradle launcher
+gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary

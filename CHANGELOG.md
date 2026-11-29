@@ -1,0 +1,56 @@
+# Change log
+
+## Unreleased (on top of 0.2.0), 2026-11-29
+
+### New in this round (not yet tried on a phone or pod)
+- **Reconnect** button on the Ride and Pod screens.
+- **Pick on map:** move the map under a pin, then set it as destination, start or "go via here".
+- Choose the starting point (search or pin) and **Swap** start and destination.
+- Route choices: other roads show in grey; tap one, or its button, to choose it. Needs a single destination.
+- Pod screen mode: **Auto / Light / Dark** for navigation, compass and icon test.
+- Pod clock card: 24 h / 12 h (moved from Settings), **Set time**, **Use phone time**.
+- Saved routes remember a chosen start.
+- The frame log moved behind **Show frame log**, with a Back button.
+- Removed the Studio tab. Its code stays in the project.
+
+Clock faces were not added: no known command changes the Pod's clock design.
+
+### Review page
+- `review/index.html` shows status, screen drawings, this log, changed lines and the test checklist. It is rebuilt
+  after every debug build.
+
+### Earlier changes
+
+### Fixed
+- **Crash on launch after changing any setting.** Driving side and the live-traffic toggle shared one storage key.
+  The toggle now uses `show_traffic`, and data written by the old build is read safely. A driving side that the old
+  build had already overwritten returns to Left (India).
+- A loop ride (ending where it started) could report "arrived" at the start.
+- Turning phone Bluetooth off and on did not reconnect the pod.
+- "Forget this Pod" kept scanning and could connect to a nearby pod.
+- A PIN that failed to send still marked the pod as paired.
+- After Android killed and restarted the background service, the pod link was not resumed.
+- Older search and route results could overwrite newer ones, or change a ride that had ended.
+- Planning a route before the first GPS fix never retried.
+- A network failure with two-wheeler routing triggered a pointless second request.
+- The compass could stop updating with the screen off, because the background service did not declare location use.
+
+- Google errors are no longer reported as "needs internet"; the message now names the API and Google's reason.
+- Added a **Retry** button when routing fails.
+- The pod status label has a solid background.
+- Studio's Undo, Redo, Mirror and Flip no longer sit off screen.
+
+### Changed
+- The Google map is now light by default; **Settings > Dark map** brings back the dark one.
+- In OpenStreetMap mode, search runs only when you press the keyboard's search key (the Nominatim usage policy
+  forbids search-as-you-type). Google mode still searches as you type.
+
+### Added
+- Unit test for loop rides.
+- Backup rules for Android 8 to 11.
+- Themed (monochrome) launcher icon for Android 13+.
+- `CHANGELOG.md`, `AUDIT_LOG.md` and `INSTRUCTIONS_MODULE.md`.
+
+### Maintenance
+- Moved the launcher icon from `mipmap-anydpi-v26` to `mipmap-anydpi`.
+- Replaced the deprecated list icon.

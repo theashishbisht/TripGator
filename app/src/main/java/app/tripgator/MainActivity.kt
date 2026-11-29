@@ -1,0 +1,143 @@
+package app.tripgator
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import app.tripgator.core.nav.LatLon
+import app.tripgator.data.Stop
+import app.tripgator.ui.PodScreen
+import app.tripgator.ui.RideScreen
+import app.tripgator.ui.RoutesScreen
+import app.tripgator.ui.SettingsScreen
+
+class MainActivity : ComponentActivity() {
+    private val app get() = application as TripGatorApp
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        handleGeoIntent(intent)
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF8BC34A), secondary = Color(0xFFF2B705), tertiary = Color(0xFFF2B705))) {
+                var granted by remember { mutableStateOf(hasPermissions()) }
+                if (!granted) PermissionGate { granted = hasPermissions() } else AppShell()
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Restores the service's location type if Android restarted it while the app was in the background.
+        if (app.controller.enabled.value) RideService.refresh(this)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleGeoIntent(intent)
+    }
+
+    /** "Open with TripGator" from other apps that share geo: links (e.g. Organic Maps, many contact/place apps). */
+    private fun handleGeoIntent(i: Intent?) {
+        val uri = i?.data ?: return
+        if (uri.scheme != "geo") return
+        val ssp = uri.schemeSpecificPart ?: return
+        val q = Regex("""q=(-?\d+\.?\d*),\s*(-?\d+\.?\d*)""").find(ssp)
+        val head = Regex("""^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)""").find(ssp)
+        val m = q ?: head ?: return
+        val lat = m.groupValues[1].toDouble(); val lon = m.groupValues[2].toDouble()
+        if (lat == 0.0 && lon == 0.0) return
+        val label = Regex("""\(([^)]+)\)""").find(ssp)?.groupValues?.get(1) ?: "Shared place"
+        app.planner.addStop(Stop(label, LatLon(lat, lon)))
+    }
+
+    private fun required(): List<String> = buildList {
+        add(Manifest.permission.ACCESS_FINE_LOCATION)
+        if (Build.VERSION.SDK_INT >= 31) { add(Manifest.permission.BLUETOOTH_SCAN); add(Manifest.permission.BLUETOOTH_CONNECT) }
+    }
+
+    private fun hasPermissions() = required().all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
+
+    @Composable
+    private fun PermissionGate(onResult: () -> Unit) {
+        val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onResult() }
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("TripGator 🐊", style = MaterialTheme.typography.headlineLarge)
+            Text("To talk to your Tripper Pod and guide you, TripGator needs:")
+            Text("• Nearby devices (Bluetooth) - to connect to the Pod\n• Location - GPS for turn-by-turn\n• Notifications - the ongoing ride notification")
+            Text("Everything stays on your phone. No account.", style = MaterialTheme.typography.bodySmall)
+            Button({
+                val all = required() + if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
+                launcher.launch(all.toTypedArray())
+            }) { Text("Allow") }
+        }
+    }
+
+    @Composable
+    private fun AppShell() {
+        val c = app.controller
+        var tab by remember { mutableIntStateOf(0) }
+        val settings by c.settings.flow.collectAsState()
+        val ride by c.ride.collectAsState()
+        LaunchedEffect(settings.keepScreenOn, ride.navigating) {
+            if (settings.keepScreenOn && ride.navigating) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        // Start waiting for the Pod in the background as soon as we're set up (paired users).
+        LaunchedEffect(Unit) { if (c.settings.podAddress != null) c.enable() }
+
+        Scaffold(bottomBar = {
+            NavigationBar {
+                listOf("Ride" to Icons.Default.Place, "Routes" to Icons.AutoMirrored.Filled.List, "Pod" to Icons.Default.Build, "Settings" to Icons.Default.Settings)
+                    .forEachIndexed { i, (label, icon) ->
+                        NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, label) }, label = { Text(label) })
+                    }
+            }
+        }) { pad ->
+            Column(Modifier.padding(pad)) {
+                when (tab) {
+                    0 -> RideScreen(c, app.planner)
+                    1 -> RoutesScreen(c, app.planner) { tab = 0 }
+                    2 -> PodScreen(c)
+                    else -> SettingsScreen(c)
+                }
+            }
+        }
+    }
+}

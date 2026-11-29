@@ -1,0 +1,136 @@
+package app.tripgator.ui
+
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings as AndroidSettings
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import app.tripgator.RideController
+import app.tripgator.core.nav.BottomMode
+import app.tripgator.core.nav.TrafficSide
+import app.tripgator.data.MapEngine
+
+@SuppressLint("BatteryLife")
+@Composable
+fun SettingsScreen(c: RideController) {
+    val s by c.settings.flow.collectAsState()
+    val ctx = LocalContext.current
+    val pm = ctx.getSystemService(PowerManager::class.java)
+    var routing by remember(s.routingUrl) { mutableStateOf(s.routingUrl) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Maps & routing", style = MaterialTheme.typography.titleLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            MapEngine.entries.forEach { e -> FilterChip(s.engine == e, { c.settings.update { it.copy(engine = e) } }, { Text(e.label) }) }
+        }
+        Text(when {
+            s.engine == MapEngine.GOOGLE && !c.maps.hasGoogleKey -> "This build has no Google Maps API key, so TripGator uses OpenStreetMap. Add MAPS_API_KEY (README) and rebuild."
+            s.engine == MapEngine.GOOGLE -> "Google map with live traffic, Google search and two-wheeler routes. Planning needs data; a planned route rides without it. Google routes are kept 30 days."
+            else -> "OpenStreetMap: downloadable offline maps (Routes tab) and saved routes that never expire."
+        }, style = MaterialTheme.typography.bodySmall)
+        if (s.engine == MapEngine.GOOGLE) {
+            Toggle("Two-wheeler routes", "Google's motorbike/scooter routing (falls back to car routes where unavailable)", s.twoWheeler) { v -> c.settings.update { it.copy(twoWheeler = v) } }
+            Toggle("Avoid tolls", "", s.avoidTolls) { v -> c.settings.update { it.copy(avoidTolls = v) } }
+            Toggle("Avoid highways", "Good for relaxed rides", s.avoidHighways) { v -> c.settings.update { it.copy(avoidHighways = v) } }
+            Toggle("Show live traffic on the map", "", s.showTraffic) { v -> c.settings.update { it.copy(showTraffic = v) } }
+            Toggle("Dark map", "Off is easier to read in daylight", s.darkMap) { v -> c.settings.update { it.copy(darkMap = v) } }
+        }
+
+        HorizontalDivider()
+        Text("Pod display", style = MaterialTheme.typography.titleLarge)
+
+        Label("Bottom line")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(BottomMode.REMAINING_DISTANCE to "Distance left", BottomMode.TIME_REMAINING to "Time left", BottomMode.ARRIVAL_TIME to "Arrival time").forEach { (m, t) ->
+                FilterChip(s.pod.bottomMode == m, { c.settings.update { it.copy(pod = it.pod.copy(bottomMode = m)) } }, { Text(t) })
+            }
+        }
+        Label("Driving side (sets roundabout and U-turn icons)")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(s.pod.trafficSide == TrafficSide.LEFT, { c.settings.update { it.copy(pod = it.pod.copy(trafficSide = TrafficSide.LEFT)) } }, { Text("Left (India)") })
+            FilterChip(s.pod.trafficSide == TrafficSide.RIGHT, { c.settings.update { it.copy(pod = it.pod.copy(trafficSide = TrafficSide.RIGHT)) } }, { Text("Right") })
+        }
+        Toggle("\"Then\" arrow for back-to-back turns", "Small second arrow when the next turn follows within 150 m (experimental)", s.pod.thenArrow) { v ->
+            c.settings.update { it.copy(pod = it.pod.copy(thenArrow = v)) }
+        }
+        Toggle("Brighten as the turn gets close", "Same behaviour as the official app", s.pod.intensityByDistance) { v ->
+            c.settings.update { it.copy(pod = it.pod.copy(intensityByDistance = v)) }
+        }
+        Toggle("Compass when not navigating", "Uses GPS, so it costs some battery. Off = the Pod shows its clock.", s.compassWhenIdle) { v ->
+            c.settings.update { it.copy(compassWhenIdle = v) }
+        }
+
+        HorizontalDivider()
+        Text("Battery & reliability", style = MaterialTheme.typography.titleLarge)
+        val exempt = pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true
+        Text(if (exempt) "Battery optimisation: off for TripGator ✓" else
+            "Phones like Redmi, Realme, Vivo and Samsung kill background apps. Allow TripGator to run unrestricted, or the Pod will disconnect with the screen off.",
+            style = MaterialTheme.typography.bodySmall)
+        if (!exempt) Button({
+            ctx.startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}")))
+        }) { Text("Allow unrestricted battery") }
+        TextButton({ ctx.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) }) {
+            Text("Open app settings (autostart / battery saver)")
+        }
+        Toggle("Keep phone screen on while riding", "Uses more battery; the Pod works fine with the screen off", s.keepScreenOn) { v ->
+            c.settings.update { it.copy(keepScreenOn = v) }
+        }
+
+        HorizontalDivider()
+        Text("OpenStreetMap routing server", style = MaterialTheme.typography.titleLarge)
+        OutlinedTextField(routing, { routing = it }, label = { Text("OSRM server") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button({ c.settings.update { it.copy(routingUrl = routing.trim().ifBlank { app.tripgator.data.AppSettings.DEFAULT_OSRM }) } }) { Text("Save") }
+            TextButton({ routing = app.tripgator.data.AppSettings.DEFAULT_OSRM; c.settings.update { it.copy(routingUrl = routing) } }) { Text("Reset") }
+        }
+        Text("Default is the public OSRM demo server (car profile, fair-use). Planning a route needs data; riding it doesn't.",
+            style = MaterialTheme.typography.bodySmall)
+
+        HorizontalDivider()
+        Text("About", style = MaterialTheme.typography.titleLarge)
+        Text("TripGator is an independent personal project and is not affiliated with or endorsed by Royal Enfield. " +
+            "It only sends display commands to the Pod (it can't update firmware). Keep your eyes on the road.",
+            style = MaterialTheme.typography.bodySmall)
+        Text("Google mode: Map data ©Google, routing & search by Google Maps Platform. OpenStreetMap mode: © OpenStreetMap contributors, OSRM, Nominatim, OpenFreeMap.", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun Label(t: String) = Text(t, style = MaterialTheme.typography.labelLarge)
+
+@Composable
+private fun Toggle(title: String, sub: String, value: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.weight(1f)) {
+            Text(title)
+            if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(value, onChange)
+    }
+}

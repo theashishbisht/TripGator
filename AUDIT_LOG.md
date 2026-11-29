@@ -1,0 +1,43 @@
+# Audit log
+
+## 2026-11-29
+
+**Scope:** code review of the `core` and `app` modules, a debug build, unit tests and Android lint.
+**Not covered:** running on a phone, Bluetooth behaviour with a real pod, live Google API calls, security testing.
+
+**Status words**
+- **Fixed, tested:** an automated test covers it.
+- **Fixed, untested:** it compiles, but nothing has exercised the behaviour.
+- **Open:** not changed.
+
+### Findings
+
+| # | Severity | Area | Finding | Status |
+|---|---|---|---|---|
+| 1 | Critical | Settings | Two settings shared the key `traffic` with different types, so the app would crash on launch after any setting change (found by reading the code) | Fixed, untested |
+| 2 | High | Navigation | Loop rides could report arrival at the start | Fixed, tested |
+| 3 | High | Bluetooth | No recovery after Bluetooth was switched off and on | Fixed, untested |
+| 4 | Medium | Pairing | Forgetting a pod left scanning active | Fixed, untested |
+| 5 | Medium | Pairing | A failed PIN send still saved the pod as paired | Fixed, untested |
+| 6 | Medium | Background | Restarted service did not resume the pod link | Fixed, untested |
+| 7 | Medium | Planning | Stale search or route results could overwrite newer state | Fixed, untested |
+| 8 | Medium | Planning | No retry when the first GPS fix arrived late | Fixed, untested |
+| 9 | Medium | Compass | Updates could stop with the screen off | Fixed, untested |
+| 10 | Medium | Search | Search-as-you-type against Nominatim broke its usage policy | Fixed, untested |
+| 11 | Low | Routing | Redundant retry after a network failure | Fixed, untested |
+| 12 | Low | Backup | No backup rules for Android 8 to 11 | Fixed, untested |
+| 13 | Low | UI | Missing themed icon, redundant icon folder, deprecated icon | Fixed, untested |
+| 14 | Low | Dependencies | Newer versions of four AndroidX libraries exist | Open: upgrade after on-bike testing |
+| 15 | Low | Logging | Lint suggests the Timber library instead of `Log` | Open: not needed |
+| 16 | Note | Coroutines | `runCatching` catches cancellation; later `ensureActive()` calls handle it | Open: style only |
+
+### Verification results
+- Unit tests: 4 passed, 0 failed.
+- Android lint: 0 errors, 5 warnings (items 14 and 15).
+- Clean debug build: successful.
+
+### Things to keep in mind
+- Only the pure Kotlin `core` module has tests. Settings, Bluetooth, GPS, search and UI have none.
+- The README says some pod icons (clockwise roundabouts and U-turn) are not independently confirmed. Check them with
+  **Icon test**.
+- The folder is not a git repository, so there is no history to compare these changes against.
