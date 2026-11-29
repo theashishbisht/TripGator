@@ -1,6 +1,6 @@
 # TripGator 🐊
 
-<img src="branding/tripgator-logo.svg" alt="TripGator: live long, travel long" width="320">
+<img src="branding/tripgator-logo-v1.svg" alt="TripGator: live long, travel long" width="320">
 
 Your own Android app for the **Royal Enfield Hunter 350 Tripper pod** (BLE name `RE_DISP`, the small round
 turn-by-turn pod). It also fits other bikes with the same pod (Meteor, Classic). Google Maps navigation, no RE account,

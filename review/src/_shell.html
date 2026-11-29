@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{TITLE}} - TripGator review</title>
+<link rel="icon" href="{{LOGO_FILE}}">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="suite"><div class="suite-inner">
+  <a class="brand" href="index.html"><span class="mark" aria-hidden="true"><img src="{{LOGO_FILE}}" alt="" width="28" height="28"></span><span class="brand-name">TripGator</span></a>
+  <nav class="suite-links" aria-label="Review pages">{{LINKS}}</nav>
+  <label class="refresh"><input type="checkbox" id="auto"> Auto-refresh</label>
+</div></header>
+<div class="shell">
+  <aside class="rail" aria-label="On this page"><div class="toc-label">On this page</div><nav class="toc" data-toc></nav></aside>
+  <main>
+    <details class="mobile-nav"><summary>On this page</summary><nav class="toc" data-toc></nav></details>
+{{CONTENT}}
+    <footer>TripGator {{VERSION}}. Page built {{UPDATED}} by <code>review/update.py</code>.</footer>
+  </main>
+</div>
+<script src="docs.js"></script>
+</body>
+</html>

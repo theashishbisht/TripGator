@@ -29,7 +29,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -39,7 +38,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import app.tripgator.core.nav.GeoLink
@@ -48,6 +46,7 @@ import app.tripgator.ui.PodScreen
 import app.tripgator.ui.RideScreen
 import app.tripgator.ui.RoutesScreen
 import app.tripgator.ui.SettingsScreen
+import app.tripgator.ui.TripGatorTheme
 
 class MainActivity : ComponentActivity() {
     private val app get() = application as TripGatorApp
@@ -57,7 +56,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         if (savedInstanceState == null) handleGeoIntent(intent) // not again after a rotation or restore
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFF8BC34A), secondary = Color(0xFFF2B705), tertiary = Color(0xFFF2B705))) {
+            TripGatorTheme {
                 var granted by remember { mutableStateOf(hasPermissions()) }
                 if (!granted) PermissionGate { granted = hasPermissions() } else AppShell()
             }
@@ -101,7 +100,7 @@ class MainActivity : ComponentActivity() {
     private fun PermissionGate(onResult: () -> Unit) {
         val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onResult() }
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("TripGator 🐊", style = MaterialTheme.typography.headlineLarge)
+            Text("TRIPGATOR", style = MaterialTheme.typography.headlineLarge)
             Text("To talk to your Tripper Pod and guide you, TripGator needs:")
             Text("• Nearby devices (Bluetooth) - to connect to the Pod\n• Location - GPS for turn-by-turn\n• Notifications - the ongoing ride notification")
             Text("Everything stays on your phone. No account.", style = MaterialTheme.typography.bodySmall)

@@ -9,6 +9,6 @@ captures/
 *.keystore
 *.b64
 
-# generated review page
-review/index.html
+# generated review pages
+/review/*.html
 review/.data.json

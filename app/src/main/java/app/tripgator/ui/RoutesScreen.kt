@@ -46,7 +46,7 @@ fun RoutesScreen(c: RideController, planner: Planner, openRide: () -> Unit) {
     LaunchedEffect(Unit) { c.offlineMaps.refresh(); c.routes.refresh() }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        item { Text("Saved routes", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp)) }
+        item { Text("SAVED ROUTES", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 12.dp)) }
         item {
             Text("Saved routes ride with no mobile data: turn-by-turn runs from GPS alone. Google routes are kept for 30 days " +
                 "(Google's rule), then re-planned automatically the next time you ride them online.", style = MaterialTheme.typography.bodySmall)
@@ -71,7 +71,7 @@ fun RoutesScreen(c: RideController, planner: Planner, openRide: () -> Unit) {
             }
         }
 
-        item { Text("Offline maps (OpenStreetMap mode)", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 16.dp)) }
+        item { Text("OFFLINE MAPS (OPENSTREETMAP MODE)", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 16.dp)) }
         item {
             Text("Google doesn't allow third-party apps to download its maps. For rides with no signal, switch Settings → Maps to " +
                 "OpenStreetMap and download areas here. The Pod's turn-by-turn never needs a map either way.",

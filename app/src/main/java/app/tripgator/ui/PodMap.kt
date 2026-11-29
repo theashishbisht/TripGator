@@ -103,23 +103,23 @@ fun PodMap(
                 s.addSource(GeoJsonSource("stops", EMPTY))
                 s.addSource(GeoJsonSource("me", EMPTY))
                 s.addLayer(LineLayer("alt-line", "alt").withProperties(
-                    PropertyFactory.lineColor("#78828C"), PropertyFactory.lineWidth(7f),
+                    PropertyFactory.lineColor(Palette.OtherRoute.hex()), PropertyFactory.lineWidth(7f),
                     PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)))
                 s.addLayer(LineLayer("route-casing", "route").withProperties(
-                    PropertyFactory.lineColor("#5D4200"), PropertyFactory.lineWidth(9f),
+                    PropertyFactory.lineColor(Palette.OsmRouteEdge.hex()), PropertyFactory.lineWidth(9f),
                     PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)))
                 s.addLayer(LineLayer("route-line", "route").withProperties(
-                    PropertyFactory.lineColor("#F2B705"), PropertyFactory.lineWidth(6f),
+                    PropertyFactory.lineColor(Palette.Amber.hex()), PropertyFactory.lineWidth(6f),
                     PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)))
                 s.addLayer(CircleLayer("stops-dot", "stops").withProperties(
-                    PropertyFactory.circleRadius(8f), PropertyFactory.circleColor("#D32F2F"),
-                    PropertyFactory.circleStrokeWidth(2f), PropertyFactory.circleStrokeColor("#FFFFFF")))
+                    PropertyFactory.circleRadius(8f), PropertyFactory.circleColor(Palette.StopDot.hex()),
+                    PropertyFactory.circleStrokeWidth(2f), PropertyFactory.circleStrokeColor(Palette.DotEdge.hex())))
                 s.addLayer(CircleLayer("start-dot", "start").withProperties(
-                    PropertyFactory.circleRadius(8f), PropertyFactory.circleColor("#2E7D32"),
-                    PropertyFactory.circleStrokeWidth(2f), PropertyFactory.circleStrokeColor("#FFFFFF")))
+                    PropertyFactory.circleRadius(8f), PropertyFactory.circleColor(Palette.StartDot.hex()),
+                    PropertyFactory.circleStrokeWidth(2f), PropertyFactory.circleStrokeColor(Palette.DotEdge.hex())))
                 s.addLayer(CircleLayer("me-dot", "me").withProperties(
-                    PropertyFactory.circleRadius(8f), PropertyFactory.circleColor("#1E88E5"),
-                    PropertyFactory.circleStrokeWidth(3f), PropertyFactory.circleStrokeColor("#FFFFFF")))
+                    PropertyFactory.circleRadius(8f), PropertyFactory.circleColor(Palette.MeDot.hex()),
+                    PropertyFactory.circleStrokeWidth(3f), PropertyFactory.circleStrokeColor(Palette.DotEdge.hex())))
                 style = s
             }
         }

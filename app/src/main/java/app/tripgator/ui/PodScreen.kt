@@ -76,7 +76,7 @@ fun PodScreen(c: RideController) {
                 Column(Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Tripper Pod", style = MaterialTheme.typography.titleLarge)
+                            Text("TRIPPER POD", style = MaterialTheme.typography.titleLarge)
                             Text(link.label, color = if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                             c.settings.podAddress?.let { Text("Pod $it", style = MaterialTheme.typography.bodySmall) }
                         }

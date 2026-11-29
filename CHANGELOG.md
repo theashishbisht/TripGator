@@ -15,6 +15,13 @@
 
 Clock faces were not added: no known command changes the Pod's clock design.
 
+### Logo v1, title font and review site
+- The v1 logo and icon are now used for the launcher, themed and notification icons, the README and the review pages.
+- `branding/make_android_icons.py` makes the app icons from the newest icon SVG.
+- Titles use Inter Tight Black capitals, in the style of The Odyssey film poster.
+- App colours are defined once, in `Theme.kt`. The colours themselves did not change.
+- The review folder is now a site: UI changes, Framework, change log, code changes, testing and security.
+
 ### Security (0.3.1)
 - Install the **release** APK from now on: it can't be inspected over USB the way a debug build can.
 - Places sent by other apps or web pages ask before they are added; bad coordinates and odd labels are rejected.

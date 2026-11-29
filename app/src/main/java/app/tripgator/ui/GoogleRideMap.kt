@@ -11,7 +11,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.tripgator.core.nav.LatLon
 import app.tripgator.core.nav.Route
@@ -74,10 +73,10 @@ fun GoogleRideMap(
             key(i, r) {
                 val pts = remember(r) { r.points.map { LatLng(it.lat, it.lon) } }
                 if (r === route) {
-                    Polyline(points = pts, color = Color(0xFF2E4A12), width = 22f, startCap = RoundCap(), endCap = RoundCap(), jointType = JointType.ROUND, zIndex = 2f)
-                    Polyline(points = pts, color = Color(0xFF8BC34A), width = 14f, startCap = RoundCap(), endCap = RoundCap(), jointType = JointType.ROUND, zIndex = 3f)
+                    Polyline(points = pts, color = Palette.GoogleRouteEdge, width = 22f, startCap = RoundCap(), endCap = RoundCap(), jointType = JointType.ROUND, zIndex = 2f)
+                    Polyline(points = pts, color = Palette.Green, width = 14f, startCap = RoundCap(), endCap = RoundCap(), jointType = JointType.ROUND, zIndex = 3f)
                 } else {
-                    Polyline(points = pts, color = Color(0xFF78828C), width = 18f, startCap = RoundCap(), endCap = RoundCap(), jointType = JointType.ROUND,
+                    Polyline(points = pts, color = Palette.OtherRoute, width = 18f, startCap = RoundCap(), endCap = RoundCap(), jointType = JointType.ROUND,
                         zIndex = 1f, clickable = true, onClick = { select(i) })
                 }
             }

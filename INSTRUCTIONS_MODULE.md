@@ -32,7 +32,7 @@ If `clean` fails with "Unable to delete directory", run `.\gradlew --stop` and t
 For your own signing key and GitHub Actions builds, see the README. Moving from a debug build to your own key means
 uninstalling first, which deletes saved routes and pairing.
 
-**Review page:** open `review/index.html` in a browser. Each debug build refreshes it; to refresh without building,
+**Review pages:** open `review/index.html` in a browser. Each build refreshes them; to refresh without building,
 run `python review/update.py`. Tick **Auto-refresh** to leave it open.
 
 **APK to install and share:** `.\gradlew :app:assembleRelease`, then use

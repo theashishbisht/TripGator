@@ -45,7 +45,7 @@ fun SettingsScreen(c: RideController) {
     var routing by remember(s.routingUrl) { mutableStateOf(s.routingUrl) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Maps & routing", style = MaterialTheme.typography.titleLarge)
+        Text("MAPS & ROUTING", style = MaterialTheme.typography.titleLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             MapEngine.entries.forEach { e -> FilterChip(s.engine == e, { c.settings.update { it.copy(engine = e) } }, { Text(e.label) }) }
         }
@@ -63,7 +63,7 @@ fun SettingsScreen(c: RideController) {
         }
 
         HorizontalDivider()
-        Text("Pod display", style = MaterialTheme.typography.titleLarge)
+        Text("POD DISPLAY", style = MaterialTheme.typography.titleLarge)
 
         Label("Bottom line")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -87,7 +87,7 @@ fun SettingsScreen(c: RideController) {
         }
 
         HorizontalDivider()
-        Text("Battery & reliability", style = MaterialTheme.typography.titleLarge)
+        Text("BATTERY & RELIABILITY", style = MaterialTheme.typography.titleLarge)
         val exempt = pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true
         Text(if (exempt) "Battery optimisation: off for TripGator ✓" else
             "Phones like Redmi, Realme, Vivo and Samsung kill background apps. Allow TripGator to run unrestricted, or the Pod will disconnect with the screen off.",
@@ -103,7 +103,7 @@ fun SettingsScreen(c: RideController) {
         }
 
         HorizontalDivider()
-        Text("OpenStreetMap routing server", style = MaterialTheme.typography.titleLarge)
+        Text("OPENSTREETMAP ROUTING SERVER", style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(routing, { routing = it }, label = { Text("OSRM server") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button({ c.settings.update { it.copy(routingUrl = routing.trim().ifBlank { app.tripgator.data.AppSettings.DEFAULT_OSRM }) } }) { Text("Save") }
@@ -113,11 +113,11 @@ fun SettingsScreen(c: RideController) {
             style = MaterialTheme.typography.bodySmall)
 
         HorizontalDivider()
-        Text("About", style = MaterialTheme.typography.titleLarge)
+        Text("ABOUT", style = MaterialTheme.typography.titleLarge)
         Text("TripGator is an independent personal project and is not affiliated with or endorsed by Royal Enfield. " +
             "It only sends display commands to the Pod (it can't update firmware). Keep your eyes on the road.",
             style = MaterialTheme.typography.bodySmall)
-        Text("Google mode: Map data ©Google, routing & search by Google Maps Platform. OpenStreetMap mode: © OpenStreetMap contributors, OSRM, Nominatim, OpenFreeMap.", style = MaterialTheme.typography.bodySmall)
+        Text("Google mode: Map data ©Google, routing & search by Google Maps Platform. OpenStreetMap mode: © OpenStreetMap contributors, OSRM, Nominatim, OpenFreeMap. Title font: Inter Tight, SIL Open Font License 1.1.", style = MaterialTheme.typography.bodySmall)
     }
 }
 
