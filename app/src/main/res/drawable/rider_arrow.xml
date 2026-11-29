@@ -1,0 +1,5 @@
+<!-- Direction arrow, facing up (north). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="44dp" android:height="44dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FFE0262B" android:strokeColor="#FFFFFFFF" android:strokeWidth="3.5" android:strokeLineJoin="round" android:pathData="M24,4L40,42L24,34L8,42Z"/>
+    <path android:fillColor="#FFA90F16" android:pathData="M24,6.5L38,39L24,32.5Z"/>
+</vector>

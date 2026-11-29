@@ -79,6 +79,9 @@ The second command shows pod connection messages and crashes.
 - [ ] A downloaded offline area shows without data (OpenStreetMap mode).
 - [ ] **Pick on map** places destination, start and via point exactly under the pin.
 - [ ] Tapping a grey road selects it; **Ride** and **Save** use the selected one.
+- [ ] The blue route is easy to see with traffic on, on the light and the dark map.
+- [ ] Each rider marker shows on both maps; Bike and Arrow turn while moving.
+- [ ] **My location** centres the map on you.
 - [ ] **Swap** reverses the route; a saved route keeps its start.
 - [ ] **Show frame log** opens, and both Back buttons return to the Pod screen.
 

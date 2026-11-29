@@ -13,6 +13,11 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Light/dark look of the Pod's navigation and compass screens. AUTO follows sunrise and sunset. */
 enum class PodTheme(val label: String) { AUTO("Auto"), LIGHT("Light"), DARK("Dark") }
 
+/** How your own position is drawn on the map. Those that can [turn] face the way you ride. */
+enum class RiderMarker(val label: String, val turn: Boolean) {
+    DOT("Dot", false), BIKE("Bike", true), ARROW("Arrow", true), CUBE("Cube", false)
+}
+
 data class AppSettings(
     val pod: PodPrefs = PodPrefs(),
     val compassWhenIdle: Boolean = false,
@@ -26,6 +31,7 @@ data class AppSettings(
     val showTraffic: Boolean = true,
     val darkMap: Boolean = false,
     val podTheme: PodTheme = PodTheme.AUTO,
+    val riderMarker: RiderMarker = RiderMarker.DOT,
     /** Minutes added to phone time when setting the Pod's clock (0 = show phone time). */
     val clockOffsetMin: Int = 0,
 ) {
@@ -71,6 +77,7 @@ class Settings(context: Context) : PodMemory {
             .putBoolean("show_traffic", n.showTraffic)
             .putBoolean("dark_map", n.darkMap)
             .putString("pod_theme", n.podTheme.name)
+            .putString("rider_marker", n.riderMarker.name)
             .putInt("clock_offset", n.clockOffsetMin)
             .apply()
         _flow.value = n
@@ -97,6 +104,7 @@ class Settings(context: Context) : PodMemory {
         avoidHighways = sp.getBoolean("avoid_highways", false),
         showTraffic = sp.getBoolean("show_traffic", legacyTraffic as? Boolean ?: true),
         darkMap = sp.getBoolean("dark_map", false),
+        riderMarker = enumOr(sp.getString("rider_marker", null), RiderMarker.DOT),
         podTheme = enumOr(sp.getString("pod_theme", null), PodTheme.AUTO),
         clockOffsetMin = sp.getInt("clock_offset", 0),
     )

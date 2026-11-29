@@ -5,12 +5,18 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings as AndroidSettings
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -30,11 +36,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.tripgator.RideController
 import app.tripgator.core.nav.BottomMode
 import app.tripgator.core.nav.TrafficSide
 import app.tripgator.data.MapEngine
+import app.tripgator.data.RiderMarker
 
 @SuppressLint("BatteryLife")
 @Composable
@@ -61,6 +69,19 @@ fun SettingsScreen(c: RideController) {
             Toggle("Show live traffic on the map", "", s.showTraffic) { v -> c.settings.update { it.copy(showTraffic = v) } }
             Toggle("Dark map", "Off is easier to read in daylight", s.darkMap) { v -> c.settings.update { it.copy(darkMap = v) } }
         }
+
+        Label("Your marker on the map")
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+            RiderMarker.entries.forEach { m ->
+                FilterChip(s.riderMarker == m, { c.settings.update { it.copy(riderMarker = m) } }, { Text(m.label) },
+                    leadingIcon = {
+                        val picture = m.drawable
+                        if (picture != null) Image(painterResource(picture), null, Modifier.size(28.dp))
+                        else Box(Modifier.size(14.dp).background(Palette.MeDot, CircleShape))
+                    })
+            }
+        }
+        Text("Bike and Arrow turn the way you ride. Dot also shows how accurate the position is on a Google map.", style = MaterialTheme.typography.bodySmall)
 
         HorizontalDivider()
         Text("POD DISPLAY", style = MaterialTheme.typography.titleLarge)

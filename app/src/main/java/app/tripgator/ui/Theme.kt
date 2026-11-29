@@ -17,10 +17,10 @@ import app.tripgator.R
  * from these lines. Anything not listed is Material 3's standard dark theme.
  */
 object Palette {
-    val Green = Color(0xFF8BC34A)       // Primary: main buttons, connected state, Google route line
-    val Amber = Color(0xFFF2B705)       // Secondary and tertiary: warnings, OpenStreetMap route line
-    val GoogleRouteEdge = Color(0xFF2E4A12) // Dark edge under the Google route line
-    val OsmRouteEdge = Color(0xFF5D4200) // Dark edge under the OpenStreetMap route line
+    val Green = Color(0xFF8BC34A)       // Primary: main buttons, connected state
+    val Amber = Color(0xFFF2B705)       // Secondary and tertiary: warnings and notices
+    val Route = Color(0xFF2979FF)       // Chosen route on both maps; unlike traffic's green, orange and red
+    val RouteEdge = Color(0xFF0B2F8A)   // Dark edge under the chosen route
     val OtherRoute = Color(0xFF78828C)  // Routes you can choose but haven't, on both maps
     val StopDot = Color(0xFFD32F2F)     // Stops and destination on the OpenStreetMap map
     val StartDot = Color(0xFF2E7D32)    // Chosen start on the OpenStreetMap map

@@ -17,6 +17,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.tripgator.core.nav.LatLon
 import app.tripgator.core.nav.Route
+import app.tripgator.data.RiderMarker
 import app.tripgator.data.Stop
 import org.json.JSONArray
 import org.json.JSONObject
@@ -31,6 +32,7 @@ import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 
 private const val EMPTY = """{"type":"FeatureCollection","features":[]}"""
@@ -43,6 +45,9 @@ fun PodMap(
     stops: List<Stop>,
     origin: LatLon?,
     me: LatLon?,
+    marker: RiderMarker,
+    heading: Float,
+    recenter: Int,
     follow: Boolean,
     onLongPress: (LatLon) -> Unit,
     onSelectRoute: (Int) -> Unit,
@@ -106,10 +111,10 @@ fun PodMap(
                     PropertyFactory.lineColor(Palette.OtherRoute.hex()), PropertyFactory.lineWidth(7f),
                     PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)))
                 s.addLayer(LineLayer("route-casing", "route").withProperties(
-                    PropertyFactory.lineColor(Palette.OsmRouteEdge.hex()), PropertyFactory.lineWidth(9f),
+                    PropertyFactory.lineColor(Palette.RouteEdge.hex()), PropertyFactory.lineWidth(9f),
                     PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)))
                 s.addLayer(LineLayer("route-line", "route").withProperties(
-                    PropertyFactory.lineColor(Palette.Amber.hex()), PropertyFactory.lineWidth(6f),
+                    PropertyFactory.lineColor(Palette.Route.hex()), PropertyFactory.lineWidth(6f),
                     PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)))
                 s.addLayer(CircleLayer("stops-dot", "stops").withProperties(
                     PropertyFactory.circleRadius(8f), PropertyFactory.circleColor(Palette.StopDot.hex()),
@@ -120,6 +125,9 @@ fun PodMap(
                 s.addLayer(CircleLayer("me-dot", "me").withProperties(
                     PropertyFactory.circleRadius(8f), PropertyFactory.circleColor(Palette.MeDot.hex()),
                     PropertyFactory.circleStrokeWidth(3f), PropertyFactory.circleStrokeColor(Palette.DotEdge.hex())))
+                s.addLayer(SymbolLayer("me-icon", "me").withProperties(
+                    PropertyFactory.iconAllowOverlap(true), PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.visibility(Property.NONE)))
                 style = s
             }
         }
@@ -156,6 +164,25 @@ fun PodMap(
             centredOnce = true
             map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lon), if (follow) 16.0 else 14.0), 600)
         }
+    }
+
+    LaunchedEffect(style, marker, heading) {
+        val s = style ?: return@LaunchedEffect
+        val picture = marker.bitmap(context)
+        if (picture != null && s.getImage(marker.name) == null) s.addImage(marker.name, picture)
+        s.getLayer("me-dot")?.setProperties(PropertyFactory.visibility(if (picture == null) Property.VISIBLE else Property.NONE))
+        val icon = s.getLayer("me-icon") ?: return@LaunchedEffect
+        if (picture == null) icon.setProperties(PropertyFactory.visibility(Property.NONE))
+        else icon.setProperties(
+            PropertyFactory.visibility(Property.VISIBLE),
+            PropertyFactory.iconImage(marker.name),
+            PropertyFactory.iconRotate(if (marker.turn) heading else 0f),
+            PropertyFactory.iconRotationAlignment(if (marker.turn) Property.ICON_ROTATION_ALIGNMENT_MAP else Property.ICON_ROTATION_ALIGNMENT_VIEWPORT),
+        )
+    }
+
+    LaunchedEffect(recenter) {
+        if (recenter > 0 && me != null) map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lon), 16.0), 600)
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)

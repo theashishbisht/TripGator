@@ -47,8 +47,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -81,6 +84,10 @@ fun RideScreen(c: RideController, planner: Planner) {
     var center by remember { mutableStateOf<LatLon?>(null) }
     val reconnect = reconnectAction(c, link)
     val pickingNow = picking && !ride.navigating
+    var recenter by remember { mutableIntStateOf(0) }
+    // GPS gives no direction when standing still: keep facing the last one.
+    var heading by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(fix) { fix?.let { f -> if (f.speedMps > 1.5f) f.bearing?.let { heading = it } } }
 
     DisposableEffect(Unit) { c.watchLocation(true); onDispose { c.watchLocation(false) } }
     BackHandler(pickingNow) { picking = false }
@@ -96,7 +103,7 @@ fun RideScreen(c: RideController, planner: Planner) {
         val useGoogle = c.maps.hasGoogleKey && (c.maps.engine == MapEngine.GOOGLE || shownProvider == GoogleApis.ID)
         if (useGoogle) {
             // While picking, no padding: the map's centre must be exactly under the pin in the middle of the screen.
-            GoogleRideMap(shownRoutes, shownRoute, shownStops, shownOrigin, fix?.at, follow = ride.navigating,
+            GoogleRideMap(shownRoutes, shownRoute, shownStops, shownOrigin, fix?.at, settings.riderMarker, heading, recenter, follow = ride.navigating,
                 traffic = settings.showTraffic, dark = settings.darkMap, onLongPress = longPress,
                 onSelectRoute = planner::selectRoute, onCenter = { center = it },
                 topPadding = if (pickingNow) 0 else 120,
@@ -105,7 +112,7 @@ fun RideScreen(c: RideController, planner: Planner) {
         } else {
             PodMap(
                 styleUrl = settings.mapStyleUrl, routes = shownRoutes, route = shownRoute, stops = shownStops, origin = shownOrigin,
-                me = fix?.at, follow = ride.navigating, onLongPress = longPress, onSelectRoute = planner::selectRoute,
+                me = fix?.at, marker = settings.riderMarker, heading = heading, recenter = recenter, follow = ride.navigating, onLongPress = longPress, onSelectRoute = planner::selectRoute,
                 onCenter = { center = it }, modifier = Modifier.fillMaxSize(),
             )
         }
@@ -169,9 +176,12 @@ fun RideScreen(c: RideController, planner: Planner) {
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp)) {
             if (ride.navigating) NavCard(ride, onStop = { c.stopNavigation() })
             else if (plan.results.isEmpty()) {
-                FilledTonalButton({ picking = true }, Modifier.align(Alignment.End)) {
-                    Icon(Icons.Default.Place, null, Modifier.size(18.dp))
-                    Text(" Pick on map")
+                Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton({ recenter++ }, enabled = fix != null) { Text("My location") }
+                    FilledTonalButton({ picking = true }) {
+                        Icon(Icons.Default.Place, null, Modifier.size(18.dp))
+                        Text(" Pick on map")
+                    }
                 }
                 if (plan.stops.isNotEmpty() || plan.origin != null || plan.error != null)
                     PlanCard(c, planner, plan, onSave = { saveDialog = true })

@@ -290,6 +290,7 @@ footer { margin-top: 80px; padding-top: 20px; border-top: 1px solid var(--line);
 .logo-card.tint svg { background:#2E4A12; border-radius:50%; }
 .logo-card.bar svg { height:56px; width:56px; padding:8px; background:#1b1b1b; border-radius:10px; margin:47px auto 61px; }
 .logo-card .label { font:600 13px/1.3 var(--f-body); overflow-wrap:anywhere; } .logo-card .sub { font-size:12px; color:var(--dim); margin-top:4px; }
+.logo-card.rider svg { border-radius:14px; }
 .logo-card .pill { margin-top:10px; }
 .timeline { display:grid; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:16px; }
 .timeline > div { background:var(--card); padding:14px 18px; display:grid; grid-template-columns:100px minmax(0,1fr); gap:16px; font-size:14px; }
@@ -324,7 +325,7 @@ pre .add { color:var(--ok); } pre .del { color:var(--risk); } pre .hunk { color:
 .phone .btn.wide { text-align:center; display:block; }
 .phone .push { margin-top:auto; } .phone .end { align-self:flex-end; }
 .phone .pin { position:absolute; top:42%; left:50%; transform:translate(-50%,-100%); font-size:38px; line-height:1; }
-.phone .road { position:absolute; left:60px; width:120px; height:210px; top:110px; border-left:6px solid #8BC34A; border-radius:60% 0 0 40%; }
+.phone .road { position:absolute; left:60px; width:120px; height:210px; top:110px; border-left:6px solid #2979FF; border-radius:60% 0 0 40%; }
 .phone .road.grey { left:95px; border-color:#78828C; border-radius:10% 0 0 80%; transform:skewX(-12deg); }
 .phone .title { font-size:14px; font-weight:600; } .phone .screen-title { font:900 15px/1.3 var(--f-display); letter-spacing:.04em; }
 .phone .small { font-size:10.5px; color:#CAC4D0; } .phone .mono { font:10px/1.6 var(--f-mono); }

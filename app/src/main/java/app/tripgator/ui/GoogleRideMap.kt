@@ -11,9 +11,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.tripgator.core.nav.LatLon
 import app.tripgator.core.nav.Route
+import app.tripgator.data.RiderMarker
 import app.tripgator.data.Stop
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
@@ -42,6 +45,9 @@ fun GoogleRideMap(
     stops: List<Stop>,
     origin: LatLon?,
     me: LatLon?,
+    marker: RiderMarker,
+    heading: Float,
+    recenter: Int,
     follow: Boolean,
     traffic: Boolean,
     dark: Boolean,
@@ -59,11 +65,16 @@ fun GoogleRideMap(
     val center by rememberUpdatedState(onCenter)
     val select by rememberUpdatedState(onSelectRoute)
 
+    val context = LocalContext.current
+    val custom = marker != RiderMarker.DOT && me != null
+
     GoogleMap(
         modifier = modifier,
         cameraPositionState = camera,
-        properties = MapProperties(isMyLocationEnabled = true, isTrafficEnabled = traffic),
-        uiSettings = MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = !follow, mapToolbarEnabled = false),
+        properties = MapProperties(isMyLocationEnabled = !custom, // until the first GPS fix there is no place for our own marker
+            isTrafficEnabled = traffic),
+        uiSettings = MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = false, // RideScreen has its own, for every marker
+            mapToolbarEnabled = false),
         mapColorScheme = if (dark) ComposeMapColorScheme.DARK else ComposeMapColorScheme.LIGHT,
         contentPadding = PaddingValues(top = topPadding.dp, bottom = bottomPadding.dp),
         onMapLoaded = { loaded = true },
@@ -73,13 +84,21 @@ fun GoogleRideMap(
             key(i, r) {
                 val pts = remember(r) { r.points.map { LatLng(it.lat, it.lon) } }
                 if (r === route) {
-                    Polyline(points = pts, color = Palette.GoogleRouteEdge, width = 22f, startCap = RoundCap(), endCap = RoundCap(), jointType = JointType.ROUND, zIndex = 2f)
-                    Polyline(points = pts, color = Palette.Green, width = 14f, startCap = RoundCap(), endCap = RoundCap(), jointType = JointType.ROUND, zIndex = 3f)
+                    Polyline(points = pts, color = Palette.RouteEdge, width = 22f, startCap = RoundCap(), endCap = RoundCap(), jointType = JointType.ROUND, zIndex = 2f)
+                    Polyline(points = pts, color = Palette.Route, width = 14f, startCap = RoundCap(), endCap = RoundCap(), jointType = JointType.ROUND, zIndex = 3f)
                 } else {
                     Polyline(points = pts, color = Palette.OtherRoute, width = 18f, startCap = RoundCap(), endCap = RoundCap(), jointType = JointType.ROUND,
                         zIndex = 1f, clickable = true, onClick = { select(i) })
                 }
             }
+        }
+        if (custom) {
+            val at = LatLng(me.lat, me.lon)
+            val state = rememberMarkerState(key = "rider", position = at)
+            LaunchedEffect(at) { state.position = at }
+            val icon = remember(marker) { marker.bitmap(context)?.let(BitmapDescriptorFactory::fromBitmap) }
+            Marker(state = state, title = "You", icon = icon, anchor = Offset(0.5f, 0.5f), flat = marker.turn,
+                rotation = if (marker.turn) heading else 0f, zIndex = 10f)
         }
         origin?.let { at ->
             key(at) {
@@ -102,6 +121,9 @@ fun GoogleRideMap(
         if (!loaded || follow || points.size < 2) return@LaunchedEffect
         val b = LatLngBounds.builder().apply { points.forEach { include(LatLng(it.lat, it.lon)) } }.build()
         runCatching { camera.animate(CameraUpdateFactory.newLatLngBounds(b, 80), 700) }
+    }
+    LaunchedEffect(recenter) {
+        if (recenter > 0 && loaded && me != null) runCatching { camera.animate(CameraUpdateFactory.newLatLngZoom(LatLng(me.lat, me.lon), 16f), 600) }
     }
     // Follow the rider while navigating; centre once otherwise.
     var centred by remember { mutableStateOf(false) }

@@ -231,6 +231,18 @@ def app_icons():
                    for k, n, crop, a, b in cards)
 
 
+def riders():
+    line = '<path d="M-12,60L60,-12" stroke="#0B2F8A" stroke-width="11"/><path d="M-12,60L60,-12" stroke="#2979FF" stroke-width="7"/>'
+    dot = '<circle cx="24" cy="24" r="9" fill="#fff"/><circle cx="24" cy="24" r="6.5" fill="#1E88E5"/>'
+    out = []
+    for name, label, sub in (("", "Dot", "Default"), ("rider_bike", "Bike", "Turns as you ride"), ("rider_arrow", "Arrow", "Turns as you ride"), ("rider_cube", "Cube", "Always upright")):
+        art = drawable_svg([name], "0 0 48 48") if name else '<svg viewBox="0 0 48 48"><defs></defs>%s</svg>' % dot
+        turn = ' transform="rotate(45 24 24)"' if "Turns" in sub else ""
+        inner = re.sub(r"^<svg[^>]*>|</svg>$", "", art)
+        out.append('<div class="logo-card rider"><svg viewBox="-12 -12 72 72"><rect x="-12" y="-12" width="72" height="72" fill="#dfe6da"/>%s<g%s>%s</g></svg><div class="label">%s</div><div class="sub">%s</div></div>' % (line, turn, inner, label, sub))
+    return "".join(out)
+
+
 def icon_source():
     m = re.search(r"from (\S+\.svg)", read(os.path.join(RES, "drawable/ic_launcher_fg.xml")))
     return m.group(1) if m else ""
@@ -317,7 +329,7 @@ def main():
         "STATUS": build_status(files),
         "SCREENS": read(os.path.join(REVIEW, "src/screens.html")),
         "SCREENS_DATE": stamp(os.path.getmtime(os.path.join(REVIEW, "src/screens.html"))),
-        "LOGOS": logos(True), "OLD_LOGOS": logos(False), "APP_ICONS": app_icons(), "ICON_SOURCE": icon_source(),
+        "LOGOS": logos(True), "OLD_LOGOS": logos(False), "APP_ICONS": app_icons(), "RIDERS": riders(), "ICON_SOURCE": icon_source(),
         "PALETTE": palette(files), "STACK": stack(files), "PERMISSIONS": permissions(files), "CODE_MAP": code_map(files),
         "CHANGELOG": markdown(files.get("CHANGELOG.md", "No CHANGELOG.md").split("\n", 1)[1]),
         "HISTORY": history_html(history),

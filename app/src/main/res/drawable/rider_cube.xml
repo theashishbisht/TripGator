@@ -1,0 +1,7 @@
+<!-- A cube. It keeps its orientation when you turn. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="44dp" android:height="44dp" android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF" android:strokeWidth="5" android:strokeLineJoin="round" android:pathData="M24,6L40,15L40,33L24,42L8,33L8,15Z"/>
+    <path android:fillColor="#FFFFCF45" android:pathData="M24,6L40,15L24,24L8,15Z"/>
+    <path android:fillColor="#FFE0262B" android:pathData="M8,15L24,24L24,42L8,33Z"/>
+    <path android:fillColor="#FFA90F16" android:pathData="M40,15L24,24L24,42L40,33Z"/>
+</vector>

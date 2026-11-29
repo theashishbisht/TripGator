@@ -15,6 +15,11 @@
 
 Clock faces were not added: no known command changes the Pod's clock design.
 
+### Route colour and rider marker (0.3.2)
+- The chosen route is blue with a navy edge on both maps, so it no longer blends into green traffic.
+- **Settings > Your marker on the map:** Dot, Bike, Arrow or Cube. Bike and Arrow turn the way you ride.
+- **My location** button on the Ride screen for both maps (replaces Google's own button).
+
 ### Logo v1, title font and review site
 - The v1 logo and icon are now used for the launcher, themed and notification icons, the README and the review pages.
 - `branding/make_android_icons.py` makes the app icons from the newest icon SVG.
