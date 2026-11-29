@@ -1,5 +1,10 @@
 # Audit log
 
+## 2026-11-30: rider test (version 0.3.4)
+
+The rider reported the app working fine on the phone and the bike. Individual checks were not recorded, so "untested"
+below still means that no separate test of that item is on record.
+
 ## 2026-11-30: bug audit (version 0.3.3)
 
 **Scope:** guidance, Pod link, location, planning, storage, permissions and screens, by reading the code.

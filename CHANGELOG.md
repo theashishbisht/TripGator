@@ -2,7 +2,7 @@
 
 ## Unreleased (on top of 0.2.0), 2026-11-29
 
-### New in this round (not yet tried on a phone or pod)
+### Pod controls, pins and route choices
 - **Reconnect** button on the Ride and Pod screens.
 - **Pick on map:** move the map under a pin, then set it as destination, start or "go via here".
 - Choose the starting point (search or pin) and **Swap** start and destination.
@@ -14,6 +14,8 @@
 - Removed the Studio tab. Its code stays in the project.
 
 Clock faces were not added: no known command changes the Pod's clock design.
+
+**Rider test, 2026-11-30:** 0.3.4 reported working fine on the phone and the bike.
 
 ### Rerouting on a poor signal (0.3.4)
 - "Recalculating" shows for at most 12 seconds; then the stored route guides again while the request continues.
