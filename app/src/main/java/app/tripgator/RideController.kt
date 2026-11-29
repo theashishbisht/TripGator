@@ -19,6 +19,7 @@ import app.tripgator.core.nav.LatLon
 import app.tripgator.core.nav.ManeuverKind
 import app.tripgator.core.nav.PodFrameBuilder
 import app.tripgator.core.nav.Route
+import app.tripgator.core.nav.RerouteGate
 import app.tripgator.core.nav.RouteTracker
 import app.tripgator.core.nav.SunClock
 import app.tripgator.core.protocol.Commands
@@ -78,7 +79,7 @@ class RideController(private val app: Context, val settings: Settings, val route
     private var tracker: RouteTracker? = null
     private var routeStartedAt = 0L
     private var arrivedAt = 0L
-    private var lastRerouteAt = 0L
+    private var gate = RerouteGate()
     private var rerouteJob: Job? = null
     private var testIconCode: Int? = null
 
@@ -141,6 +142,7 @@ class RideController(private val app: Context, val settings: Settings, val route
     fun startNavigation(route: Route, stops: List<Stop>, provider: String) {
         enable()
         rerouteJob?.cancel()
+        gate = RerouteGate()
         tracker = RouteTracker(route)
         routeStartedAt = System.currentTimeMillis()
         arrivedAt = 0L
@@ -188,18 +190,25 @@ class RideController(private val app: Context, val settings: Settings, val route
             return
         }
 
-        if (g.offRoute && !_ride.value.rerouting && now - lastRerouteAt > 20_000) reroute(f, g)
-        if (_ride.value.rerouting) return
+        when (gate.onFix(now, g.offRoute)) {
+            RerouteGate.Action.START -> reroute(f, g)
+            RerouteGate.Action.CANCEL -> { rerouteJob?.cancel(); _ride.value = _ride.value.copy(rerouting = false) }
+            RerouteGate.Action.NONE -> {}
+        }
+        if (gate.showRecalculating(now)) return
 
         val frame = PodFrameBuilder.build(g, prefs, LocalTime.now(), night)
-        _ride.value = _ride.value.copy(guidance = g, frame = frame, status = if (g.offRoute) "Off route" else "Navigating")
+        _ride.value = _ride.value.copy(guidance = g, frame = frame, status = when {
+            g.offRoute && gate.running -> "Off route - weak signal, still looking for a new route"
+            g.offRoute -> "Off route - follow the line back"
+            else -> "Navigating"
+        })
         if (now - routeStartedAt < 2_000) return // let "route started" show briefly
         link.setScreen(Commands.navigation(frame))
     }
 
     private fun reroute(f: Fix, g: Guidance) {
-        lastRerouteAt = System.currentTimeMillis()
-        val route = _ride.value.route ?: return
+        val route = _ride.value.route ?: return gate.finished()
         val stops = _ride.value.stops
         // Remaining destinations = waypoint/arrival manoeuvres still ahead of us.
         val ahead = route.maneuvers.count {
@@ -212,7 +221,8 @@ class RideController(private val app: Context, val settings: Settings, val route
         rerouteJob = scope.launch {
             val router = maps.routerFor(_ride.value.provider)
             val result = runCatching { router.routes(Stop("My location", f.at), remaining).first() }
-            ensureActive() // ride ended or replaced meanwhile: don't touch its state
+            ensureActive() // ride ended or replaced, or route rejoined meanwhile: don't touch its state
+            gate.finished()
             result.onSuccess { r ->
                 tracker = RouteTracker(r)
                 _ride.value = _ride.value.copy(route = r, stops = remaining, rerouting = false, status = "Navigating")

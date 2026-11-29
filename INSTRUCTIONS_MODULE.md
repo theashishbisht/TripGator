@@ -102,6 +102,7 @@ The second command shows pod connection messages and crashes.
 ### Moving (walk first, set up before you move)
 - [ ] Arrows and distances match the road.
 - [ ] A wrong turn recalculates.
+- [ ] With mobile data off, a wrong turn shows Recalculating briefly, then guidance returns; rejoining the road resumes it.
 - [ ] Guidance continues without mobile data.
 - [ ] A loop route does not say "arrived" at the start.
 - [ ] Arrival shows the destination icon, then navigation ends.

@@ -15,6 +15,10 @@
 
 Clock faces were not added: no known command changes the Pod's clock design.
 
+### Rerouting on a poor signal (0.3.4)
+- "Recalculating" shows for at most 12 seconds; then the stored route guides again while the request continues.
+- Getting back on the route cancels the request at once and guidance resumes.
+
 ### Audit fixes, keyboard and map buttons (0.3.3)
 - The keyboard closes as soon as a place is chosen, when you tap the map, or search. It opens again when you tap the
   search box, or **From**, **Via** or **To** in the plan, which now replaces that place.
