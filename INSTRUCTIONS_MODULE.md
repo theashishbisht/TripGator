@@ -39,6 +39,10 @@ run `python review/update.py`. Tick **Auto-refresh** to leave it open.
 `app\build\outputs\apk\release\app-release.apk`. Avoid debug builds on your daily phone: anyone with the unlocked
 phone and USB debugging can read their data.
 
+**Signing key:** release builds use the key in `%USERPROFILE%\.tripgator`. Keep a backup of that folder off this PC:
+without it you can never update the installed app. Never share it, upload it or put it in the project. Debug builds
+use a different key, so they can't be installed over a release.
+
 ## 4. Install
 Turn on USB debugging, connect the phone, then:
 ```powershell

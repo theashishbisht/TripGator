@@ -15,6 +15,11 @@
 
 Clock faces were not added: no known command changes the Pod's clock design.
 
+### Own signing key (0.3.5)
+- Release builds use TripGator's own key instead of this PC's Android debug key. No other app change.
+- Installing it over 0.3.4 or older needs one uninstall, which deletes saved routes, settings and pairing.
+- A release build stops if the key is missing, instead of quietly using the wrong one.
+
 **Rider test, 2026-11-30:** 0.3.4 reported working fine on the phone and the bike.
 
 ### Rerouting on a poor signal (0.3.4)

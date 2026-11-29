@@ -20,22 +20,25 @@ android {
         applicationId = "app.tripgator"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.3.4"
+        versionCode = 8
+        versionName = "0.3.5"
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
         buildConfigField("String", "MAPS_API_KEY", "\"$mapsApiKey\"")
     }
 
-    // Use ONE signing key for every build, or Android refuses to install updates over the old app (and a
-    // Google API key restricted to this app's SHA-1 stops working). Set these env vars (CI secrets) to use your
-    // own keystore; otherwise the local debug key is used.
-    val ksFile = System.getenv("TRIPGATOR_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+    // Use ONE signing key for every release, or Android refuses to install updates over the old app (and a Google
+    // API key restricted to this app's SHA-1 stops working). On this PC it is read from ~/.tripgator/signing.properties,
+    // on CI from environment variables (secrets). Neither belongs in the project folder.
+    val signing = Properties().apply {
+        File(System.getProperty("user.home"), ".tripgator/signing.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    val ksFile = (System.getenv("TRIPGATOR_KEYSTORE") ?: signing.getProperty("storeFile"))?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
         if (ksFile != null) create("personal") {
             storeFile = ksFile
-            storePassword = System.getenv("TRIPGATOR_KEYSTORE_PASSWORD")
-            keyAlias = System.getenv("TRIPGATOR_KEY_ALIAS") ?: "tripgator"
-            keyPassword = System.getenv("TRIPGATOR_KEY_PASSWORD") ?: System.getenv("TRIPGATOR_KEYSTORE_PASSWORD")
+            storePassword = System.getenv("TRIPGATOR_KEYSTORE_PASSWORD") ?: signing.getProperty("storePassword")
+            keyAlias = System.getenv("TRIPGATOR_KEY_ALIAS") ?: signing.getProperty("keyAlias") ?: "tripgator"
+            keyPassword = System.getenv("TRIPGATOR_KEY_PASSWORD") ?: storePassword
         }
     }
 
@@ -70,6 +73,12 @@ dependencies {
     implementation("com.google.maps.android:maps-compose:6.4.1")
     // OpenStreetMap mode with offline map packs (no key).
     implementation("org.maplibre.gl:android-sdk:11.5.2")
+}
+
+// Better no release than one signed with the wrong key, which could not be installed as an update.
+tasks.matching { it.name == "packageRelease" }.configureEach {
+    val missing = android.signingConfigs.findByName("personal") == null && System.getenv("CI") == null
+    doFirst { if (missing) throw GradleException("Signing key not found. Restore your backup of ~/.tripgator first.") }
 }
 
 // Local only: refresh review/index.html after every build.

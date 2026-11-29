@@ -44,7 +44,7 @@ below still means that no separate test of that item is on record.
 | Low | Any Bluetooth device could fill the frame log | Fixed, untested |
 | Low | Build downloads and workflow actions not pinned | Fixed |
 | Open | Google key can be extracted from any APK | Limit it in Google Cloud: restrictions and quotas |
-| Open | Signed with the Android debug key from this PC | Move to your own key (needs a reinstall) |
+| Open | Signed with the Android debug key from this PC | Fixed in 0.3.5: own 4096-bit key |
 | Open | The Pod protocol has no encryption of its own; a nearby device could imitate a Pod | Pair away from other bikes |
 
 
