@@ -39,6 +39,7 @@ class RouteStore(context: Context) {
     private val _routes = MutableStateFlow(loadAll())
     val routes: StateFlow<List<SavedRoute>> = _routes.asStateFlow()
 
+    @Synchronized
     fun save(name: String, stops: List<Stop>, route: Route, provider: String, fetchedAt: Long,
              id: String = UUID.randomUUID().toString(), origin: Stop? = null): SavedRoute {
         val r = SavedRoute(id, name, System.currentTimeMillis(), stops, route, provider, fetchedAt, origin)
@@ -47,11 +48,26 @@ class RouteStore(context: Context) {
         return r
     }
 
+    /** Adds routes from a file. One already on this phone is left as it is. Returns how many were new. */
+    @Synchronized
+    fun addMissing(incoming: List<SavedRoute>): Int {
+        val known = loadAll().mapTo(HashSet()) { it.id }
+        var added = 0
+        try {
+            for (r in incoming) if (known.add(r.id)) { write(r); added++ }
+        } finally {
+            _routes.value = loadAll()
+        }
+        return added
+    }
+
+    @Synchronized
     fun delete(id: String) {
         File(dir, "$id.json").delete()
         _routes.value = loadAll()
     }
 
+    @Synchronized
     fun refresh() { _routes.value = loadAll() }
 
     /** Written to a spare file first, so a crash or full storage can't destroy the saved copy. */

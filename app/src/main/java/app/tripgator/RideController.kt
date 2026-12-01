@@ -14,6 +14,7 @@ import androidx.core.location.LocationManagerCompat
 import app.tripgator.ble.LinkState
 import app.tripgator.ble.TripperLink
 import app.tripgator.core.nav.Geo
+import app.tripgator.core.nav.GpsGap
 import app.tripgator.core.nav.Guidance
 import app.tripgator.core.nav.LatLon
 import app.tripgator.core.nav.ManeuverKind
@@ -37,11 +38,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.LocalTime
 
@@ -54,6 +57,7 @@ data class RideState(
     val frame: NavFrame? = null,
     val status: String = "",
     val rerouting: Boolean = false,
+    val gpsLost: Boolean = false, // too long without GPS to trust any distance
 )
 
 data class Fix(val at: LatLon, val accuracyM: Float, val speedMps: Float, val bearing: Float?, val timeMs: Long)
@@ -81,6 +85,9 @@ class RideController(private val app: Context, val settings: Settings, val route
     private var arrivedAt = 0L
     private var gate = RerouteGate()
     private var rerouteJob: Job? = null
+    private val gap = GpsGap()
+    private var lastGuidance: Guidance? = null // from the last GPS fix on the current route
+    private var gapJob: Job? = null
     private var testIconCode: Int? = null
 
     private val wakeLock = (app.getSystemService(Context.POWER_SERVICE) as PowerManager)
@@ -146,6 +153,9 @@ class RideController(private val app: Context, val settings: Settings, val route
         tracker = RouteTracker(route)
         routeStartedAt = System.currentTimeMillis()
         arrivedAt = 0L
+        lastGuidance = null
+        gapJob?.cancel()
+        gapJob = scope.launch { while (isActive) { delay(1_000); checkGps() } }
         _ride.value = RideState(navigating = true, route = route, stops = stops, provider = provider, status = "Navigating")
         link.setScreen(Commands.routeStarted(isNight()))
         if (!wakeLock.isHeld) wakeLock.acquire(12 * 60 * 60 * 1000L)
@@ -155,8 +165,10 @@ class RideController(private val app: Context, val settings: Settings, val route
 
     fun stopNavigation() {
         rerouteJob?.cancel()
+        gapJob?.cancel()
         tracker = null
-        _ride.value = _ride.value.copy(navigating = false, guidance = null, frame = null, status = "", rerouting = false)
+        lastGuidance = null
+        _ride.value = _ride.value.copy(navigating = false, guidance = null, frame = null, status = "", rerouting = false, gpsLost = false)
         // Clearing the screen lets the Pod time out and come back on its own clock; we reconnect automatically.
         link.setScreen(null)
         if (link.state.value != LinkState.Connected && wakeLock.isHeld) wakeLock.release()
@@ -178,6 +190,8 @@ class RideController(private val app: Context, val settings: Settings, val route
         if (t == null) { idleScreen(f); return }
         val now = System.currentTimeMillis()
         val g = t.update(f.at, f.accuracyM.toDouble())
+        lastGuidance = g
+        if (_ride.value.gpsLost) _ride.value = _ride.value.copy(gpsLost = false)
         val prefs = settings.value.pod
         val night = isNight()
 
@@ -207,6 +221,33 @@ class RideController(private val app: Context, val settings: Settings, val route
         link.setScreen(Commands.navigation(frame))
     }
 
+    /** Every second while navigating: GPS can go quiet (a tunnel), and then nothing else would update the Pod. */
+    private fun checkGps() {
+        if (arrivedAt != 0L) {
+            if (System.currentTimeMillis() - arrivedAt > 8_000) stopNavigation()
+            return
+        }
+        if (_ride.value.guidance == null) return // no position yet on this ride
+        val now = SystemClock.elapsedRealtime()
+        when (gap.state(now)) {
+            GpsGap.State.FRESH -> {}
+            GpsGap.State.ESTIMATE -> {
+                val g = lastGuidance ?: return
+                if (g.offRoute || gate.showRecalculating(System.currentTimeMillis())) return
+                val e = gap.estimate(g, now)
+                val frame = PodFrameBuilder.build(e, settings.value.pod, LocalTime.now(), isNight())
+                _ride.value = _ride.value.copy(guidance = e, frame = frame, status = "No GPS - distance estimated")
+                link.setScreen(Commands.navigation(frame))
+            }
+            // The Pod has no known "GPS lost" screen; this one shows no distance.
+            GpsGap.State.LOST -> {
+                _ride.value = _ride.value.copy(gpsLost = true,
+                    status = if (locationOn) "Guidance resumes when GPS returns" else "Turn on Location to continue")
+                link.setScreen(Commands.recalculating(isNight()))
+            }
+        }
+    }
+
     private fun reroute(f: Fix, g: Guidance) {
         val route = _ride.value.route ?: return gate.finished()
         val stops = _ride.value.stops
@@ -225,6 +266,7 @@ class RideController(private val app: Context, val settings: Settings, val route
             gate.finished()
             result.onSuccess { r ->
                 tracker = RouteTracker(r)
+                lastGuidance = null // belongs to the old route
                 _ride.value = _ride.value.copy(route = r, stops = remaining, rerouting = false, status = "Navigating")
             }.onFailure {
                 // No signal: keep guiding along the stored route; the tracker re-snaps when we rejoin it.
@@ -284,7 +326,10 @@ class RideController(private val app: Context, val settings: Settings, val route
         override fun onLocationChanged(l: Location) {
             val now = SystemClock.elapsedRealtime()
             if (now - l.elapsedRealtimeNanos / 1_000_000 > FRESH_MS) return // "last known" can be hours old and far away
-            if (l.provider == LocationManager.GPS_PROVIDER) lastGpsAt = now
+            if (l.provider == LocationManager.GPS_PROVIDER) {
+                lastGpsAt = now
+                gap.onFix(l.elapsedRealtimeNanos / 1_000_000, if (l.hasSpeed()) l.speed.toDouble() else 0.0)
+            }
             // Network position helps indoors while planning; guidance only ever uses GPS.
             else if (_ride.value.navigating || now - lastGpsAt < NETWORK_AFTER_MS || l.accuracy > 300) return
             onFix(Fix(LatLon(l.latitude, l.longitude), l.accuracy, l.speed, if (l.hasBearing()) l.bearing else null, l.time))

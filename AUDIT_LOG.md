@@ -26,7 +26,7 @@ below still means that no separate test of that item is on record.
 | Low | Offline map offered for Google routes | Fixed, untested |
 | Low | Saving could rename a route or damage its file | Fixed, untested |
 | Low | Back closed the app from any tab; rotation lost the tab | Fixed, untested |
-| Open | In a tunnel the Pod keeps the last distance until GPS returns | Not changed |
+| Medium | In a tunnel the Pod kept the last distance until GPS returned | Fixed in 0.4.0: decision logic tested, not ridden |
 | Medium | Guidance paused up to 40 s while a reroute request was running | Fixed in 0.3.4: decision logic tested, not ridden |
 | Open | Google places stay in the plan if you switch to OpenStreetMap | Not changed |
 

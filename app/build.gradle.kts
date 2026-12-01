@@ -20,8 +20,8 @@ android {
         applicationId = "app.tripgator"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.3.5"
+        versionCode = 9
+        versionName = "0.4.0"
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
         buildConfigField("String", "MAPS_API_KEY", "\"$mapsApiKey\"")
     }
@@ -73,6 +73,9 @@ dependencies {
     implementation("com.google.maps.android:maps-compose:6.4.1")
     // OpenStreetMap mode with offline map packs (no key).
     implementation("org.maplibre.gl:android-sdk:11.5.2")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303") // Android's own copy is an empty stub in unit tests
 }
 
 // Better no release than one signed with the wrong key, which could not be installed as an update.

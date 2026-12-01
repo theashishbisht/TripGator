@@ -15,7 +15,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Unit tests (pod protocol, navigation, Google parsing, pixel art)
-        run: ./gradlew :core:test
+        run: ./gradlew :core:test :app:testDebugUnitTest
       - name: Restore signing key (optional, keeps updates installable)
         env:
           KEYSTORE_B64: ${{ secrets.TRIPGATOR_KEYSTORE_BASE64 }}

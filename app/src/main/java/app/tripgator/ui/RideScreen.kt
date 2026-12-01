@@ -353,8 +353,8 @@ private fun NavCard(ride: app.tripgator.RideState, onStop: () -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(f?.let { iconName(it.icon) } ?: "Waiting for GPS...", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                if (g != null) {
+                Text(if (ride.gpsLost) "GPS signal lost" else f?.let { iconName(it.icon) } ?: "Waiting for GPS...", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                if (g != null && !ride.gpsLost) {
                     Text("in ${formatDistance(g.distToNextM)}" + (g.next?.road?.takeIf { it.isNotBlank() }?.let { "  ·  $it" } ?: ""), fontSize = 18.sp)
                     Text("${formatDistance(g.remainingM)} left  ·  ${formatDuration(g.remainingS)}", style = MaterialTheme.typography.bodyMedium)
                 }

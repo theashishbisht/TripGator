@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -23,6 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -32,6 +35,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +47,11 @@ import app.tripgator.core.nav.BottomMode
 import app.tripgator.core.nav.TrafficSide
 import app.tripgator.data.MapEngine
 import app.tripgator.data.RiderMarker
+import app.tripgator.data.RouteFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 @SuppressLint("BatteryLife")
 @Composable
@@ -124,6 +133,9 @@ fun SettingsScreen(c: RideController) {
         }
 
         HorizontalDivider()
+        RouteBackup(c)
+
+        HorizontalDivider()
         Text("OPENSTREETMAP ROUTING SERVER", style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(routing, { routing = it }, label = { Text("OSRM server") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -140,6 +152,53 @@ fun SettingsScreen(c: RideController) {
             style = MaterialTheme.typography.bodySmall)
         Text("Google mode: Map data ©Google, routing & search by Google Maps Platform. OpenStreetMap mode: © OpenStreetMap contributors, OSRM, Nominatim, OpenFreeMap. Title font: Inter Tight, SIL Open Font License 1.1.", style = MaterialTheme.typography.bodySmall)
     }
+}
+
+@Composable
+private fun RouteBackup(c: RideController) {
+    val routes by c.routes.routes.collectAsState()
+    val files = LocalContext.current.contentResolver
+    val scope = rememberCoroutineScope()
+    var note by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    fun run(what: String, job: () -> String) {
+        busy = true; note = null
+        scope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching(job) }
+            note = r.getOrElse { "$what failed. ${it.message?.take(160).orEmpty()}" }
+            busy = false
+        }
+    }
+
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) run("Export") {
+            val all = c.routes.routes.value
+            val bytes = RouteFile.write(all)
+            (files.openOutputStream(uri, "wt") ?: throw java.io.IOException("The file could not be opened")).use { it.write(bytes) }
+            "Routes exported: ${all.size}"
+        }
+    }
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) run("Import") {
+            val found = (files.openInputStream(uri) ?: throw java.io.IOException("The file could not be opened")).use { RouteFile.read(it, System.currentTimeMillis()) }
+            val added = c.routes.addMissing(found.routes)
+            listOfNotNull("Routes added: $added",
+                (found.routes.size - added).takeIf { it > 0 }?.let { "$it already here" },
+                found.unreadable.takeIf { it > 0 }?.let { "$it could not be read" }).joinToString(", ")
+        }
+    }
+
+    Text("SAVED ROUTES", style = MaterialTheme.typography.titleLarge)
+    Text("Keep a copy before uninstalling or changing phones. Google routes are exported as places and planned again online. " +
+        "The file lists your places in plain text, so keep it private.", style = MaterialTheme.typography.bodySmall)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton({ note = null; runCatching { export.launch("TripGator-routes-${LocalDate.now()}.json") }.onFailure { note = "No file app found" } },
+            enabled = !busy && routes.isNotEmpty()) { Text("Export") }
+        OutlinedButton({ note = null; runCatching { import.launch(arrayOf("*/*")) }.onFailure { note = "No file app found" } },
+            enabled = !busy) { Text("Import") }
+    }
+    note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 }
 
 @Composable

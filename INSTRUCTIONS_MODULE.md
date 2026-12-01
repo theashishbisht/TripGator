@@ -30,7 +30,7 @@ Commands are for Windows PowerShell, run from the project folder.
 If `clean` fails with "Unable to delete directory", run `.\gradlew --stop` and try again.
 
 For your own signing key and GitHub Actions builds, see the README. Moving from a debug build to your own key means
-uninstalling first, which deletes saved routes and pairing.
+uninstalling first, which deletes saved routes and pairing (export the routes first in **Settings**).
 
 **Review pages:** open `review/index.html` in a browser. Each build refreshes them; to refresh without building,
 run `python review/update.py`. Tick **Auto-refresh** to leave it open.
@@ -65,7 +65,7 @@ The second command shows pod connection messages and crashes.
 | Ride | Search, long-press or **Pick location**, choose a route, then **Ride** or **Save**; **Reconnect Pod** |
 | Routes | Reuse saved routes and download offline maps |
 | Pod | Pair, reconnect, screen mode, clock, icon test, frame log |
-| Settings | Map engine, route options, pod display and battery |
+| Settings | Map engine, route options, pod display, battery, and export or import of saved routes |
 
 - In OpenStreetMap mode, press the keyboard's search key to search.
 - Google routes are kept for 30 days, then need planning again online.
@@ -90,6 +90,9 @@ The second command shows pod connection messages and crashes.
 - [ ] **My location** centres the map on you; while riding, dragging the map stays until you tap it.
 - [ ] A route out and back on one road gives the right distances both ways.
 - [ ] **Swap** reverses the route; a saved route keeps its start.
+- [ ] **Export** makes a file. Delete one route, **Import** the file: only that route comes back.
+- [ ] An imported Google route plans again online and rides.
+- [ ] Importing some other file shows a message and changes nothing.
 - [ ] **Show frame log** opens, and both Back buttons return to the Pod screen.
 
 ### With the pod, bike parked
@@ -108,6 +111,7 @@ The second command shows pod connection messages and crashes.
 - [ ] A wrong turn recalculates.
 - [ ] With mobile data off, a wrong turn shows Recalculating briefly, then guidance returns; rejoining the road resumes it.
 - [ ] Guidance continues without mobile data.
+- [ ] In a tunnel the distance keeps counting; after 30 s the Pod shows Recalculating; guidance returns outside.
 - [ ] A loop route does not say "arrived" at the start.
 - [ ] Arrival shows the destination icon, then navigation ends.
 - [ ] The compass updates with the screen off.

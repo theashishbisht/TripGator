@@ -15,6 +15,14 @@
 
 Clock faces were not added: no known command changes the Pod's clock design.
 
+### Route backup and tunnels (0.4.0)
+- **Settings > Saved routes:** **Export** saves your routes to a file; **Import** adds them back. Routes already on the
+  phone are kept as they are.
+- Google routes are exported as places only and planned again online, because Google allows copies for only 30 days.
+- When GPS drops, the distance counts down at your last speed for up to 30 seconds and holds 50 m before the turn.
+  After that the Pod shows Recalculating, with no distance, and the phone says "GPS signal lost" until GPS returns.
+- Arrival now ends by itself even if GPS stops at the destination.
+
 ### Own signing key (0.3.5)
 - Release builds use TripGator's own key instead of this PC's Android debug key. No other app change.
 - Installing it over 0.3.4 or older needs one uninstall, which deletes saved routes, settings and pairing.

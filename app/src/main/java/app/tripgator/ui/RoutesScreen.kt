@@ -59,7 +59,7 @@ fun RoutesScreen(c: RideController, planner: Planner, openRide: () -> Unit) {
                     val by = if (r.provider == app.tripgator.data.GoogleApis.ID) "Google" else "OpenStreetMap"
                     Text(r.route?.let { "%.1f km · %s · ".format(it.distanceM / 1000, formatDuration(it.durationS)) }.orEmpty() +
                         "${r.stops.size} stops · $by · ${DateFormat.getDateInstance().format(Date(r.createdAt))}", style = MaterialTheme.typography.bodySmall)
-                    if (r.needsReplan) Text("Expired after 30 days, re-plans online when you tap Ride", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                    if (r.needsReplan) Text("Re-plans online when you tap Ride (Google routes can be kept for only 30 days)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState())) {
                         Button({ planner.ride(r); openRide() }) { Text("Ride") }
                         OutlinedButton({ planner.load(r); openRide() }) { Text("Show") }
