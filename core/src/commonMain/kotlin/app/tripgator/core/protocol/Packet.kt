@@ -32,7 +32,7 @@ class TripperPacket private constructor(private val bytes: ByteArray) {
 
     fun toByteArray(): ByteArray = bytes.copyOf()
     operator fun get(i: Int): Int = bytes[i].toInt() and 0xFF
-    fun toHex(): String = bytes.joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
+    fun toHex(): String = bytes.joinToString(" ") { hex(it.toInt() and 0xFF, 2) }
 
     override fun equals(other: Any?) = other is TripperPacket && other.bytes.contentEquals(bytes)
     override fun hashCode() = bytes.contentHashCode()
@@ -53,7 +53,7 @@ class TripperPacket private constructor(private val bytes: ByteArray) {
             return TripperPacket(out)
         }
 
-        private fun ByteArray.hex() = joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
+        private fun ByteArray.hex() = joinToString(" ") { hex(it.toInt() and 0xFF, 2) }
     }
 }
 
@@ -88,3 +88,6 @@ object SafetyGate {
         return charsOk && allZeroFrom(1 + len)
     }
 }
+
+/** Upper-case hex of a non-negative [value], zero-padded to [digits] (same as `"%0{digits}X".format(value)`). */
+internal fun hex(value: Int, digits: Int): String = value.toString(16).uppercase().padStart(digits, '0')

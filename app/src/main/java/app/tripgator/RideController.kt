@@ -211,7 +211,7 @@ class RideController(private val app: Context, val settings: Settings, val route
         }
         if (gate.showRecalculating(now)) return
 
-        val frame = PodFrameBuilder.build(g, prefs, LocalTime.now(), night)
+        val frame = PodFrameBuilder.build(g, prefs, LocalTime.now().toSecondOfDay(), night)
         _ride.value = _ride.value.copy(guidance = g, frame = frame, status = when {
             g.offRoute && gate.running -> "Off route - weak signal, still looking for a new route"
             g.offRoute -> "Off route - follow the line back"
@@ -235,7 +235,7 @@ class RideController(private val app: Context, val settings: Settings, val route
                 val g = lastGuidance ?: return
                 if (g.offRoute || gate.showRecalculating(System.currentTimeMillis())) return
                 val e = gap.estimate(g, now)
-                val frame = PodFrameBuilder.build(e, settings.value.pod, LocalTime.now(), isNight())
+                val frame = PodFrameBuilder.build(e, settings.value.pod, LocalTime.now().toSecondOfDay(), isNight())
                 _ride.value = _ride.value.copy(guidance = e, frame = frame, status = "No GPS - distance estimated")
                 link.setScreen(Commands.navigation(frame))
             }

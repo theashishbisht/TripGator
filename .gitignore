@@ -13,3 +13,4 @@ signing.properties
 # generated review pages
 /review/*.html
 review/.data.json
+.kotlin/

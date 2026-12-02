@@ -71,7 +71,7 @@ Keep `tripgator.jks` safe and **never commit it**.
 ## Project layout
 
 ```
-core/  pure Kotlin + unit tests
+core/  shared Kotlin Multiplatform code (Android + iOS) + unit tests
        protocol/  pod packets, CRC, safety whitelist, keepalive rules
        nav/       route tracking, Google/OSRM manoeuvre parsing, pod frames, day/night
        image/     pixel-art engine (styles, palettes, outlines, dithering, edit ops, LED exports)
@@ -80,6 +80,7 @@ app/   Android
        data/      providers (Google Routes/Places, OSRM/Nominatim), parsers, saved routes, settings
        studio/    Pixel Studio state, image I/O, exports, PixelDisplay slot
        ui/        Compose screens (Ride, Routes, Studio, Pod, Settings), Google + MapLibre maps
+TripGator-iOS/  iPhone app (in progress, see TripGator-iOS/IOS-making.md)
 ```
 `./gradlew :core:test` replays packets captured from real Tripper pods (byte-exact), and also tests the Google turn
 mapping and the pixel-art engine.

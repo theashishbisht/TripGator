@@ -43,26 +43,26 @@ object Geo {
     private const val R = 6_371_008.8
 
     fun distance(a: LatLon, b: LatLon): Double {
-        val dLat = Math.toRadians(b.lat - a.lat)
-        val dLon = Math.toRadians(b.lon - a.lon)
+        val dLat = toRadians(b.lat - a.lat)
+        val dLon = toRadians(b.lon - a.lon)
         val h = sin(dLat / 2).let { it * it } +
-            cos(Math.toRadians(a.lat)) * cos(Math.toRadians(b.lat)) * sin(dLon / 2).let { it * it }
+            cos(toRadians(a.lat)) * cos(toRadians(b.lat)) * sin(dLon / 2).let { it * it }
         return 2 * R * asin(sqrt(h.coerceIn(0.0, 1.0)))
     }
 
     fun bearing(a: LatLon, b: LatLon): Double {
-        val p1 = Math.toRadians(a.lat); val p2 = Math.toRadians(b.lat)
-        val dl = Math.toRadians(b.lon - a.lon)
+        val p1 = toRadians(a.lat); val p2 = toRadians(b.lat)
+        val dl = toRadians(b.lon - a.lon)
         val y = sin(dl) * cos(p2)
         val x = cos(p1) * sin(p2) - sin(p1) * cos(p2) * cos(dl)
-        return (Math.toDegrees(atan2(y, x)) + 360) % 360
+        return (toDegrees(atan2(y, x)) + 360) % 360
     }
 
     /** Projection of p onto segment a-b using a local flat approximation (fine for segments < a few km). */
     data class Projection(val t: Double, val distanceM: Double)
 
     fun project(p: LatLon, a: LatLon, b: LatLon): Projection {
-        val k = cos(Math.toRadians(p.lat)) * PI / 180 * R
+        val k = cos(toRadians(p.lat)) * PI / 180 * R
         val m = PI / 180 * R
         val ax = (a.lon - p.lon) * k; val ay = (a.lat - p.lat) * m
         val bx = (b.lon - p.lon) * k; val by = (b.lat - p.lat) * m
@@ -73,3 +73,7 @@ object Geo {
         return Projection(t, sqrt(cx * cx + cy * cy))
     }
 }
+
+// Same constants as java.lang.Math (JDK 9+), so results stay bit-identical on every platform.
+internal fun toRadians(deg: Double): Double = deg * 0.017453292519943295
+internal fun toDegrees(rad: Double): Double = rad * 57.29577951308232

@@ -5,7 +5,11 @@ import app.tripgator.core.protocol.ClockFormat
 import app.tripgator.core.protocol.DisplayIntensity
 import app.tripgator.core.protocol.Icons
 import app.tripgator.core.protocol.NavFrame
-import java.time.LocalTime
+import kotlin.math.asin
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.roundToLong
+import kotlin.math.sin
 
 object ManeuverIcons {
     fun icon(m: Maneuver, side: TrafficSide): Int = when (m.kind) {
@@ -80,7 +84,8 @@ object PodFrameBuilder {
     /** Show the small "then" arrow only when the following manoeuvre comes quickly after the next one. */
     const val THEN_ARROW_GAP_M = 150.0
 
-    fun build(g: Guidance, prefs: PodPrefs, now: LocalTime, night: Boolean): NavFrame {
+    /** [nowSecondOfDay]: local wall-clock time as seconds since midnight (0..86399), used for the arrival time. */
+    fun build(g: Guidance, prefs: PodPrefs, nowSecondOfDay: Int, night: Boolean): NavFrame {
         val next = g.next
         val icon = if (next == null) Icons.STRAIGHT else ManeuverIcons.icon(next, prefs.trafficSide)
         val dist = g.distToNextM.toInt()
@@ -89,10 +94,10 @@ object PodFrameBuilder {
             ManeuverIcons.icon(then, prefs.trafficSide) else Icons.NONE
         val bottom = when (prefs.bottomMode) {
             BottomMode.REMAINING_DISTANCE -> BottomLine.TotalDistance(g.remainingM.toInt())
-            BottomMode.TIME_REMAINING -> BottomLine.TimeRemaining(Math.round(g.remainingS / 60.0).toInt())
+            BottomMode.TIME_REMAINING -> BottomLine.TimeRemaining(javaRound(g.remainingS / 60.0))
             BottomMode.ARRIVAL_TIME -> {
-                val eta = now.plusSeconds(g.remainingS.toLong())
-                BottomLine.Arrival(eta.hour, eta.minute, prefs.clock)
+                val eta = (nowSecondOfDay + g.remainingS.toLong()).mod(86_400L).toInt()
+                BottomLine.Arrival(eta / 3600, eta % 3600 / 60, prefs.clock)
             }
         }
         return NavFrame(icon, dist, DisplayIntensity.byte6(dist, night, prefs.intensityByDistance), small, bottom)
@@ -106,15 +111,18 @@ object SunClock {
     fun elevationDeg(lat: Double, lon: Double, epochMillis: Long): Double {
         val jd = epochMillis / 86_400_000.0 + 2440587.5
         val n = jd - 2451545.0
-        val l = Math.toRadians((280.460 + 0.9856474 * n) % 360)
-        val g = Math.toRadians((357.528 + 0.9856003 * n) % 360)
-        val lambda = l + Math.toRadians(1.915) * Math.sin(g) + Math.toRadians(0.020) * Math.sin(2 * g)
-        val eps = Math.toRadians(23.439 - 0.0000004 * n)
-        val decl = Math.asin(Math.sin(eps) * Math.sin(lambda))
-        val ra = Math.atan2(Math.cos(eps) * Math.sin(lambda), Math.cos(lambda))
+        val l = toRadians((280.460 + 0.9856474 * n) % 360)
+        val g = toRadians((357.528 + 0.9856003 * n) % 360)
+        val lambda = l + toRadians(1.915) * sin(g) + toRadians(0.020) * sin(2 * g)
+        val eps = toRadians(23.439 - 0.0000004 * n)
+        val decl = asin(sin(eps) * sin(lambda))
+        val ra = atan2(cos(eps) * sin(lambda), cos(lambda))
         val gmst = (280.46061837 + 360.98564736629 * n) % 360
-        val ha = Math.toRadians(gmst + lon) - ra
-        val phi = Math.toRadians(lat)
-        return Math.toDegrees(Math.asin(Math.sin(phi) * Math.sin(decl) + Math.cos(phi) * Math.cos(decl) * Math.cos(ha)))
+        val ha = toRadians(gmst + lon) - ra
+        val phi = toRadians(lat)
+        return toDegrees(asin(sin(phi) * sin(decl) + cos(phi) * cos(decl) * cos(ha)))
     }
 }
+
+/** `Math.round(x).toInt()` on every platform: NaN gives 0 instead of throwing, halves round up. */
+private fun javaRound(x: Double): Int = if (x.isNaN()) 0 else x.roundToLong().toInt()

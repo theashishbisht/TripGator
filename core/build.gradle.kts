@@ -1,19 +1,38 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 
+// Shared by the Android app (jvm target) and the iOS app (TripGatorCore.xcframework).
+// iOS targets build only on macOS (GitHub Actions); on Windows/Linux they are skipped.
 plugins {
-    id("org.jetbrains.kotlin.jvm")
+    id("org.jetbrains.kotlin.multiplatform")
 }
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
-kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
+kotlin {
+    jvm {
+        testRuns["test"].executionTask.configure { useJUnitPlatform() }
+    }
 
-dependencies {
-    testImplementation(kotlin("test"))
-    testImplementation("org.junit.jupiter:junit-jupiter:5.11.3")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    val xcf = XCFramework("TripGatorCore")
+    listOf(iosArm64(), iosSimulatorArm64()).forEach {
+        it.binaries.framework {
+            baseName = "TripGatorCore"
+            isStatic = true
+            xcf.add(this)
+        }
+    }
+
+    sourceSets {
+        commonTest.dependencies { implementation(kotlin("test")) }
+    }
 }
 
-tasks.test { useJUnitPlatform() }
+// Keep `./gradlew :core:test` working (CI, docs): it runs the shared tests on the JVM.
+tasks.register("test") {
+    group = "verification"
+    description = "Runs the core unit tests on the JVM."
+    dependsOn("jvmTest")
+}
+
+tasks.withType<KotlinJvmCompile>().configureEach { compilerOptions.jvmTarget.set(JvmTarget.JVM_17) }
+tasks.withType<JavaCompile>().configureEach { options.release.set(17) }

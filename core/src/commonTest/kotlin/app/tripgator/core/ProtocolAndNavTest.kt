@@ -2,7 +2,6 @@ package app.tripgator.core
 
 import app.tripgator.core.nav.*
 import app.tripgator.core.protocol.*
-import java.time.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -18,15 +17,15 @@ class ProtocolAndNavTest {
     @Test
     fun allVectors() {
     // CRC check value
-    eq("crc check 0x29B1", "29B1", "%04X".format(Crc16.ccittFalse("123456789".toByteArray())))
+    eq("crc check 0x29B1", "29B1", hex(Crc16.ccittFalse("123456789".encodeToByteArray()), 4))
     // REAL fixed packets
     eq("PING", "03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 45 D9", Commands.PING.toHex())
     eq("RESUME", "21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 45", Commands.HANDSHAKE_RESUME.toHex())
     eq("SHOW_PIN", "21 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 50 A7", Commands.HANDSHAKE_SHOW_PIN.toHex())
     eq("SET_TIME 13:55 12h", "50 01 37 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 51 A8", Commands.setTime(13,55,ClockFormat.H12).toHex())
     eq("SET_TIME 13:54 12h", "50 01 36 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 F9 8C", Commands.setTime(13,54,ClockFormat.H12).toHex())
-    eq("SET_TIME 0:00 12h byte1", "4C", "%02X".format(Commands.setTime(0,0,ClockFormat.H12)[1]))
-    eq("SET_TIME 9:05 12h byte1", "49", "%02X".format(Commands.setTime(9,5,ClockFormat.H12)[1]))
+    eq("SET_TIME 0:00 12h byte1", "4C", hex(Commands.setTime(0,0,ClockFormat.H12)[1], 2))
+    eq("SET_TIME 9:05 12h byte1", "49", hex(Commands.setTime(9,5,ClockFormat.H12)[1], 2))
     // REAL navigation frames
     eq("nav left 167m total 2542 night", "10 11 14 00 A7 01 01 FF FF FF 41 00 19 02 00 00 00 00 19 1A",
         Commands.navigation(NavFrame(0x14, 167, 0x01, bottom = BottomLine.TotalDistance(2542))).toHex())
@@ -72,7 +71,7 @@ class ProtocolAndNavTest {
     check("tracker next = right turn (${g1.next?.direction})", g1.next?.direction == Direction.RIGHT)
     check("tracker dist ~800 (${g1.distToNextM.toInt()})", g1.distToNextM in 780.0..820.0)
     check("tracker remaining ~1300 (${g1.remainingM.toInt()})", g1.remainingM in 1270.0..1330.0)
-    val f = PodFrameBuilder.build(g1, PodPrefs(), LocalTime.of(10, 0), false)
+    val f = PodFrameBuilder.build(g1, PodPrefs(), 10 * 3600, false)
     check("frame icon right", f.icon == Icons.TURN_RIGHT)
     val g2 = tr.update(LatLon(12.9 + 100 * 0.00008983, 77.6 + 10 * 0.0000921))
     check("after turn next = arrive (${g2.next?.kind})", g2.next?.kind == ManeuverKind.ARRIVE)
@@ -92,10 +91,10 @@ class ProtocolAndNavTest {
     now = 2000; check("no resend at +1s", k.tick(now) == null)
     now = 2600; check("resend screen at +1.6s", k.tick(now) == nav)
     // Sun
-    val noonIst = java.time.ZonedDateTime.of(2026, 11, 29, 12, 0, 0, 0, java.time.ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
+    val noonIst = 1_795_933_800_000L // 2026-11-29 12:00 IST
     val midnightIst = noonIst + 12 * 3600_000L
     check("Bengaluru noon is day", !SunClock.isNight(12.97, 77.59, noonIst)); check("Bengaluru midnight is night", SunClock.isNight(12.97, 77.59, midnightIst))
-    val dusk = java.time.ZonedDateTime.of(2026, 11, 29, 18, 30, 0, 0, java.time.ZoneId.of("Asia/Kolkata")).toInstant().toEpochMilli()
+    val dusk = 1_795_957_200_000L // 2026-11-29 18:30 IST
     check("Bengaluru 18:30 is night (sunset ~17:55)", SunClock.isNight(12.97, 77.59, dusk))
         }
 }

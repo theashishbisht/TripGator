@@ -203,7 +203,7 @@ object PixelArt {
     /** C header for microcontroller projects: `const uint16_t name[] PROGMEM = {...}`. */
     fun toCHeader(g: PixelGrid, name: String = "tripgator_image"): String {
         val b = toRgb565(g)
-        val words = (0 until g.pixels.size).map { "0x%04X".format(((b[2 * it].toInt() and 0xFF) shl 8) or (b[2 * it + 1].toInt() and 0xFF)) }
+        val words = (0 until g.pixels.size).map { "0x" + app.tripgator.core.protocol.hex(((b[2 * it].toInt() and 0xFF) shl 8) or (b[2 * it + 1].toInt() and 0xFF), 4) }
         return buildString {
             append("// ${g.width}x${g.height} RGB565, row-major. Made with TripGator.\n")
             append("#define ${name.uppercase()}_W ${g.width}\n#define ${name.uppercase()}_H ${g.height}\n")
