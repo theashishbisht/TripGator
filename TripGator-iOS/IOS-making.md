@@ -177,13 +177,15 @@ Without a key, the iOS app falls back to OpenStreetMap mode, same as Android.
    - [x] Sources moved to `core/src/commonMain` and `core/src/commonTest`. `core/build.gradle.kts` converted to KMP (JVM + `iosArm64` + `iosSimulatorArm64`).
    - [x] `core/src/jvmTest/.../JavaParityTest.kt` proves the replacements give exactly the old Java results.
    - [x] `./gradlew :core:test` (21 tests), `:app:testDebugUnitTest` and `:app:assembleDebug` pass.
-   - [ ] Run `.github/workflows/build-ios.yml` once on GitHub: iPhone-simulator tests + `TripGatorCore.xcframework`.
-2. **Add the iOS workflow**: `build-ios.yml` builds the framework and an `.ipa` (a "hello pod" app at first) and attaches it to a GitHub Release.
-3. **Prove the pod works on iPhone**
-   1. Scan for `RE_DISP`, connect, set up the reverse channel.
-   2. Pairing PIN, keepalive, reconnect.
-   3. Pod tab with the icon test.
-   4. Check on the bike: does the pod stay connected with the screen locked?
+   - [x] The shared tests pass on the iPhone simulator too (`Build iOS` workflow, 2026-12-02).
+2. **iOS workflow** — done 2026-12-02
+   - [x] `build-ios.yml` runs on pushes to the `ios` branch: simulator tests → `TripGatorCore.framework` → XcodeGen → unsigned `TripGator.ipa` (download it from the run's *Artifacts*).
+   - [ ] Attach the IPA (and the APK) to a GitHub Release once the app is worth installing.
+3. **Prove the pod works on iPhone** — app built 2026-12-02 (version 0.1.0), **not yet tested on the bike**
+   - [x] `TripGator-iOS/TripGator/Ble/PodLink.swift`: port of `TripperLink` (name scan → strongest pod, reverse-channel GATT service, PIN handshake, resume handshake, keepalive via the shared `KeepaliveScheduler`, reconnect to the saved pod).
+   - [x] `TripGator-iOS/TripGator/UI/PodView.swift`: status, Pair / Connect now / Forget, PIN entry, clock, icon test, frame log with *Share log*.
+   - [ ] On the bike: pair, icon test, ignition off/on reconnect (see section 12).
+   - [ ] With the screen locked the link will drop: iOS pauses the keepalive in the background. This is fixed with background location in step 4.
 4. **Ride screen**: Google Maps, place search, two-wheeler routes, turn-by-turn to the pod, background location.
 5. **Routes and Settings**: saved multi-stop routes (30-day Google rule), avoid tolls/highways, map choice.
 6. **OpenStreetMap offline mode** with MapLibre offline packs.
@@ -195,7 +197,7 @@ Without a key, the iOS app falls back to OpenStreetMap mode, same as Android.
 ## 10. Decisions (2026-12-02)
 
 - [x] **Installing: option A.** Unsigned IPA on GitHub Releases, installed with SideStore / AltStore. No paid Apple account.
-- [x] **Repo: public**, so Mac builds are free. Nothing secret or private may be committed (see section 11).
+- [x] **Repo: private for now** (changed 2026-12-02). Mac builds count 10× against the free 2,000 minutes; one `Build iOS` run takes about 3 minutes (≈30 minutes of allowance). It can go public later: section 11 checked it's safe.
 - [x] **Bundle ID: `app.tripgator`**, same as Android. Each GitHub Release carries both the APK and the IPA.
 - [x] **Minimum iOS version: iOS 16.**
 
@@ -220,3 +222,28 @@ Checked on 2026-12-02, before making the repo public:
   - Keep the app and API restrictions on both keys.
   - Set **daily quota caps** on Routes API, Places API (New) and the Maps SDKs (*APIs & Services → each API → Quotas*), low enough that abuse can't cost money.
   - Keep the **budget alert**.
+
+---
+
+## 12. Installing and testing the iPhone app (step 3)
+
+**Get the IPA**
+1. GitHub → *Actions* → **Build iOS** → newest green run → *Artifacts* → **TripGator-ipa**.
+2. Unzip it: inside is `TripGator.ipa`. Put it on the iPhone (Files app, AirDrop from a Mac, or a cloud drive).
+
+**Install it** (one-time setup in section 5, option A)
+1. Open `TripGator.ipa` with **SideStore** or **AltStore** → it signs it with your Apple ID and installs it.
+2. First launch: allow **Bluetooth**.
+3. Refresh in SideStore/AltStore at least every 7 days, or the app stops opening.
+
+**Test on the bike (parked)**
+1. Force-quit the Royal Enfield app on *every* phone near the bike, and turn the Android phone's Bluetooth off, so it doesn't grab the pod first.
+2. Open TripGator → **Pair Pod** → switch the ignition on (the pod advertises for ~30 s).
+3. The status goes *Waiting → Connecting → Handshaking → Enter the PIN* and the pod shows a PIN. Type it → **Send PIN** → *Connected*, and the pod's clock is set.
+4. **Icon test** → **Show**, then **Next** through the icons. Each one should appear on the pod and stay there (it's resent every 1.5 s).
+5. Ignition **off** → status goes back to *Waiting*. Ignition **on** → it should reconnect by itself, without a PIN.
+6. If anything fails: **Frame log → Share log**, and send the text. It shows every packet (the PIN is hidden).
+
+**Known limits of this first version**
+- Keep TripGator open on screen: with the screen locked or the app in the background, iOS pauses the keepalive and the pod drops the link after ~5 s. (Step 4 fixes this with background location, as navigation apps do.)
+- iPhones never show Bluetooth addresses, so the pod is remembered by an identifier iOS gives it. After **Forget Pod** (or *Reset Network Settings*), pair again.

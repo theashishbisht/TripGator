@@ -8,6 +8,7 @@ on:
     paths:
       - core/**
       - TripGator-iOS/**
+      - '!TripGator-iOS/**/*.md' # notes alone don't need a Mac build
       - .github/workflows/build-ios.yml
 # The build only needs to read the code.
 permissions:
