@@ -2,6 +2,14 @@
 
 ## Unreleased (on top of 0.2.0), 2026-11-29
 
+### iPhone app, first version (iOS 0.1.0, `ios` branch), 2026-12-02
+- New **TripGator-iOS** app with one Pod screen: **Pair Pod** with the PIN, **Connect now**, **Forget Pod**, clock sync
+  (12 h / 24 h), the full **icon test** and the frame log with **Share log**. Not yet tested on the bike.
+- Keep the app open on screen for now: iOS pauses the keepalive in the background. Background riding comes with GPS.
+- Built on GitHub's Mac (**Build iOS** workflow) as an unsigned `TripGator.ipa`, installed with SideStore or AltStore.
+- `core` is now shared by Android and iPhone, so both send exactly the same packets. Its tests run on both.
+- Android: no change for the rider. GitHub build actions updated to current versions.
+
 ### Pod controls, pins and route choices
 - **Reconnect** button on the Ride and Pod screens.
 - **Pick on map:** move the map under a pin, then set it as destination, start or "go via here".
