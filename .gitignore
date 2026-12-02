@@ -14,3 +14,10 @@ signing.properties
 /review/*.html
 review/.data.json
 .kotlin/
+
+# iOS: generated on the Mac build machine
+TripGator-iOS/TripGator.xcodeproj/
+TripGator-iOS/TripGator/Info.plist
+TripGator-iOS/build/
+TripGator-iOS/Payload/
+*.ipa

@@ -181,7 +181,7 @@ class RideController(private val app: Context, val settings: Settings, val route
         testIconCode = code
         if (code == null) { link.setScreen(null); return }
         if (_ride.value.navigating) return
-        link.setScreen(Commands.navigation(NavFrame(code, 123, if (isNight()) 1 else 0, bottom = BottomLine.TotalDistance(4500))))
+        link.setScreen(Commands.iconTest(code, isNight()))
     }
 
     private fun onFix(f: Fix) {

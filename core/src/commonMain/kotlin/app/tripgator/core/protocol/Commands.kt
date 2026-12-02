@@ -81,6 +81,8 @@ object Commands {
     val HANDSHAKE_SHOW_PIN: TripperPacket = TripperPacket.seal(payload(0x21, 0x01))
     val CALL_OVERLAY: TripperPacket = TripperPacket.seal(payload(0x40, 0x05))
 
+    /** Throws [IllegalArgumentException] for anything but 1-6 letters/digits (Swift sees it as an error). */
+    @Throws(IllegalArgumentException::class)
     fun pin(pin: String): TripperPacket {
         require(pin.length in 1..6 && pin.all { it in '0'..'9' || it in 'A'..'Z' || it in 'a'..'z' }) { "bad PIN" }
         return TripperPacket.seal(payload(0x20, *pin.map { it.code }.toIntArray()))
@@ -105,6 +107,10 @@ object Commands {
             payload(0x10, 0x11, f.icon, d0, d1, unit, f.byte6, f.nextIcon, 0xFF, 0xFF, 0x41, b[0], b[1], b[2])
         )
     }
+
+    /** Icon test (bike parked): [icon] large, 123 m to go, 4.5 km in total. Same screen on Android and iOS. */
+    fun iconTest(icon: Int, night: Boolean): TripperPacket =
+        navigation(NavFrame(icon, 123, if (night) 1 else 0, bottom = BottomLine.TotalDistance(4500)))
 
     fun compass(dir: CompassDir, night: Boolean): TripperPacket = TripperPacket.seal(
         payload(0x10, 0x11, Icons.COMPASS_SCREEN, 0, 0, 0, if (night) 1 else 0, 0xFF, 0, 0, 0, 0xFF, 0xFF, 0xFF, dir.code)
